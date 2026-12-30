@@ -1,0 +1,219 @@
+import { authenticatePlayer, withPlayer } from "../lib/auth";
+import { friendlyError } from "../lib/errors";
+import { supabase } from "../lib/supabase";
+import { isValidPlayerName, isValidRoomCode, normalizeName } from "../lib/validation";
+import type { CreateSessionPayload, SessionSettings } from "../types/session";
+import { attempt, call } from "./api";
+import { loadLiveState, loadPhaseData } from "./load";
+import { clearStoredRoom, readSession, storeSession, storeSettings } from "./storage";
+import type { RoomStore } from "./store";
+
+const NAME_RULE = "Enter a name with 2 to 20 characters.";
+
+const saveTimers = (roomId: string, settings: Pick<SessionSettings, "discussionSeconds" | "votingSeconds">) =>
+  call("update_room_timers", {
+    p_room_id: roomId,
+    p_discussion_seconds: settings.discussionSeconds,
+    p_voting_seconds: settings.votingSeconds,
+  });
+
+/** Saves the timers and seats the Pass & Play names. Returns what went wrong, if anything. */
+async function finishSetup(roomId: string, payload: CreateSessionPayload): Promise<string | null> {
+  let warning: string | null = null;
+  try {
+    await saveTimers(roomId, payload);
+  } catch (error) {
+    warning = friendlyError(error, "Could not save the timers");
+  }
+  if (payload.gameMode !== "pass_play") return warning;
+
+  const host = payload.playerName.trim().toLowerCase();
+  for (const name of (payload.playerNames ?? []).map((entry) => entry.trim())) {
+    if (!name || name.toLowerCase() === host) continue;
+    try {
+      await call("add_pass_play_player", { p_room_id: roomId, p_display_name: name });
+    } catch (error) {
+      return friendlyError(error, `Could not add ${name}`);
+    }
+  }
+  return warning;
+}
+
+/** Entering, setting up and leaving a room. */
+export function createLobbyActions(store: RoomStore) {
+  const { get, set } = store;
+
+  /** A lobby action on the current room. */
+  const act = (
+    fallback: string,
+    name: string,
+    args: Record<string, unknown> = {},
+    { busy = true } = {}
+  ) => attempt(store, busy ? "loading" : null, fallback, () => call(name, { p_room_id: get().roomId, ...args }));
+
+  const createRoom = async (payload: CreateSessionPayload) => {
+    let roomCode: string | null = null;
+
+    await attempt(store, "loading", "Failed to create room", async () => {
+      if (!isValidPlayerName(payload.playerName)) throw new Error(NAME_RULE);
+
+      const { user, data } = await withPlayer(() =>
+        supabase.rpc("create_configured_room", {
+          p_display_name: normalizeName(payload.playerName),
+          p_game_mode: payload.gameMode,
+          p_max_players: payload.maxPlayers,
+          p_impostor_count: payload.impostorCount,
+          p_games_count: payload.gamesCount,
+        })
+      );
+      const created = (data as { room_id: string; room_code: string }[] | null)?.[0];
+      if (!created) throw new Error("Could not create the room");
+
+      const warning = await finishSetup(created.room_id, payload);
+      const sessionSettings: SessionSettings = {
+        gameMode: payload.gameMode,
+        maxPlayers: payload.maxPlayers,
+        impostorCount: payload.impostorCount,
+        gamesCount: payload.gamesCount,
+        discussionSeconds: payload.discussionSeconds,
+        votingSeconds: payload.votingSeconds,
+        currentGameNumber: 0,
+        sessionComplete: false,
+      };
+      roomCode = created.room_code;
+      storeSession({ roomId: created.room_id, roomCode });
+      storeSettings(sessionSettings);
+      // Last, so the lobby never opens before the setup above has finished.
+      store.openRoom({
+        roomId: created.room_id,
+        roomCode,
+        currentUserId: user.id,
+        sessionSettings,
+        error: warning,
+      });
+    });
+
+    return roomCode as string | null;
+  };
+
+  const joinRoom = (code: string, playerName: string) =>
+    attempt(store, "loading", "Failed to join room", async () => {
+      if (!isValidPlayerName(playerName)) throw new Error(NAME_RULE);
+      if (!isValidRoomCode(code)) throw new Error("Enter a valid 6-character room code.");
+
+      const roomCode = code.trim().toUpperCase();
+      const { user, data: roomId } = await withPlayer(() =>
+        supabase.rpc("join_room", { p_code: roomCode, p_display_name: normalizeName(playerName) })
+      );
+      if (!roomId) throw new Error("Could not join room");
+
+      storeSession({ roomId, roomCode });
+      store.openRoom({ roomId, roomCode, currentUserId: user.id });
+    });
+
+  /** After a refresh: returns to the seat this browser tab had. */
+  const restoreRoom = async () => {
+    const session = readSession();
+    if (!session || get().roomId) return;
+    try {
+      const user = await authenticatePlayer();
+      if (!get().roomId) store.openRoom({ ...session, currentUserId: user.id });
+    } catch (error) {
+      console.error("Could not return to the room:", error);
+      clearStoredRoom();
+    }
+  };
+
+  const toggleReady = async () => {
+    const { roomStatus, loading, players, currentUserId } = get();
+    if (roomStatus !== "waiting" || loading) return;
+
+    const me = players.find((player) => player.id === currentUserId);
+    if (!me) return set({ error: "Your player record was not found." });
+
+    const isReady = !me.isReady;
+    if (await act("Failed to update ready status", "set_ready", { p_ready: isReady })) {
+      set({
+        players: get().players.map((player) => (player.id === me.id ? { ...player, isReady } : player)),
+      });
+    }
+  };
+
+  const startGame = () =>
+    attempt(store, "loading", "Failed to start game", async () => {
+      await call("start_game", { p_room_id: get().roomId });
+      set({ roomStatus: "playing" });
+      if (await loadLiveState(store)) await loadPhaseData(store);
+    });
+
+  const updateSettings = (next: SessionSettings) =>
+    attempt(store, "loading", "Failed to update settings", async () => {
+      const roomId = get().roomId as string;
+      await call("update_room_settings", {
+        p_room_id: roomId,
+        p_max_players: next.maxPlayers,
+        p_impostor_count: next.impostorCount,
+        p_games_count: next.gamesCount,
+      });
+      await saveTimers(roomId, next);
+      set({ sessionSettings: next });
+    });
+
+  const setCharacter = (characterId: string, playerId?: string) =>
+    act(
+      "Failed to update character",
+      "set_player_character",
+      {
+        p_character_id: characterId,
+        ...(get().sessionSettings.gameMode === "pass_play" && playerId && { p_actor_id: playerId }),
+      },
+      { busy: false }
+    );
+
+  const addPassPlayPlayer = async (name: string) => {
+    if (!isValidPlayerName(name)) return set({ error: NAME_RULE });
+    await act("Failed to add player", "add_pass_play_player", { p_display_name: name.trim() });
+  };
+
+  const renamePassPlayPlayer = (playerId: string, name: string) =>
+    act(
+      "Failed to rename player",
+      "rename_pass_play_player",
+      { p_player_id: playerId, p_display_name: name.trim() },
+      { busy: false }
+    );
+
+  const reorderPassPlayPlayers = (playerIds: string[]) =>
+    act("Failed to reorder players", "reorder_pass_play_players", { p_player_ids: playerIds }, { busy: false });
+
+  const removePassPlayPlayer = (playerId: string) =>
+    act("Failed to remove player", "remove_pass_play_player", { p_player_id: playerId }, { busy: false });
+
+  const removePlayer = (playerId: string) =>
+    act("Failed to remove player", "remove_player", { p_player_id: playerId }, { busy: false });
+
+  const leaveRoom = async () => {
+    if (await act("Failed to leave room", "leave_room")) store.closeRoom();
+  };
+
+  const cancelRoom = async () => {
+    if (await act("Failed to cancel the room", "cancel_room")) store.closeRoom();
+  };
+
+  return {
+    createRoom,
+    joinRoom,
+    restoreRoom,
+    toggleReady,
+    startGame,
+    updateSettings,
+    setCharacter,
+    addPassPlayPlayer,
+    renamePassPlayPlayer,
+    reorderPassPlayPlayers,
+    removePassPlayPlayer,
+    removePlayer,
+    leaveRoom,
+    cancelRoom,
+  };
+}
