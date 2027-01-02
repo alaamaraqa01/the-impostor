@@ -78,6 +78,12 @@ export function friendlyError(err: unknown, fallback: string) {
     return "The game database refused this action. Run supabase/setup.sql, as described in SUPABASE_SETUP.md.";
   }
 
+  if (/discussion is already over/i.test(message)) {
+    return "The discussion is already over.";
+  }
+  if (/already added time/i.test(message)) {
+    return "You have already added time to this discussion.";
+  }
   if (/vote has already closed|voting is not active/i.test(message)) {
     return "That vote has already closed.";
   }

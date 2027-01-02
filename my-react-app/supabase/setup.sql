@@ -2365,6 +2365,11 @@ CREATE TABLE IF NOT EXISTS public.mafia_matches (
   version bigint NOT NULL DEFAULT 1
 );
 
+-- In the running discussion: who is done talking, and who has used their extra time. Everybody may see both.
+ALTER TABLE public.mafia_matches
+  ADD COLUMN IF NOT EXISTS done uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS extended uuid[] NOT NULL DEFAULT '{}';
+
 -- SECRET: who is what. Rows stay when somebody dies or leaves, so the results are complete.
 CREATE TABLE IF NOT EXISTS public.mafia_players (
   room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE,
@@ -2598,7 +2603,7 @@ CREATE FUNCTION public.mafia_enter(p_room_id uuid, p_phase text, p_seconds integ
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   UPDATE mafia_matches
   SET phase = p_phase, phase_started_at = now(), phase_ends_at = now() + make_interval(secs => p_seconds),
-      event = COALESCE(p_event, event), version = version + 1
+      event = COALESCE(p_event, event), done = '{}', extended = '{}', version = version + 1
   WHERE room_id = p_room_id;
 $$;
 
@@ -2806,7 +2811,12 @@ BEGIN
      OR (m.phase IN ('voting', 'revoting') AND NOT EXISTS (
         SELECT 1 FROM mafia_players p WHERE p.room_id = p_room_id AND p.alive AND NOT EXISTS (
           SELECT 1 FROM mafia_votes v WHERE v.room_id = p_room_id AND v.round = m.round AND v.voter_id = p.user_id
-            AND v.ballot = CASE m.phase WHEN 'voting' THEN 1 ELSE 2 END))) THEN
+            AND v.ballot = CASE m.phase WHEN 'voting' THEN 1 ELSE 2 END)))
+     -- A discussion ends early when every living player is done talking. Only a disconnected player is not waited for.
+     OR (m.phase IN ('discussion', 'revote-talk') AND EXISTS (
+        SELECT 1 FROM mafia_players WHERE room_id = p_room_id AND alive AND user_id = ANY (m.done)) AND NOT EXISTS (
+        SELECT 1 FROM mafia_players p WHERE p.room_id = p_room_id AND p.alive AND p.user_id <> ALL (m.done)
+          AND mafia_is_online(p_room_id, p.user_id))) THEN
     PERFORM mafia_advance(p_room_id);
   END IF;
 END;
@@ -2994,6 +3004,49 @@ BEGIN
 END;
 $$;
 
+-- Checks that this player may speak in a discussion that is still running. The caller holds the room lock.
+CREATE FUNCTION public.mafia_check_talking(p_room_id uuid)
+RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM mafia_players WHERE room_id = p_room_id AND user_id = auth.uid() AND alive) THEN
+    RAISE EXCEPTION 'Only living players can change the discussion';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM mafia_matches
+                 WHERE room_id = p_room_id AND phase IN ('discussion', 'revote-talk') AND now() <= phase_ends_at) THEN
+    RAISE EXCEPTION 'The discussion is already over';
+  END IF;
+END;
+$$;
+
+-- 30 more seconds, once per player in each discussion. Asking for time also means: not done talking.
+CREATE FUNCTION public.mafia_add_time(p_room_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM lock_room(p_room_id);
+  PERFORM mafia_check_talking(p_room_id);
+  UPDATE mafia_matches
+  SET phase_ends_at = phase_ends_at + interval '30 seconds', extended = extended || auth.uid(),
+      done = array_remove(done, auth.uid()), version = version + 1
+  WHERE room_id = p_room_id AND auth.uid() <> ALL (extended);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'You have already added time to this discussion';
+  END IF;
+END;
+$$;
+
+-- "I am done talking", or back again. The vote starts when everybody is done.
+CREATE FUNCTION public.mafia_done_talking(p_room_id uuid, p_done boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM lock_room(p_room_id);
+  PERFORM mafia_check_talking(p_room_id);
+  UPDATE mafia_matches
+  SET done = array_remove(done, auth.uid()) || CASE WHEN p_done THEN ARRAY[auth.uid()] ELSE '{}'::uuid[] END, version = version + 1
+  WHERE room_id = p_room_id;
+  PERFORM mafia_advance_if_complete(p_room_id);
+END;
+$$;
+
 -- p_round and p_phase say which vote the player was looking at, so a late tap never counts in the next one.
 CREATE FUNCTION public.mafia_vote(p_room_id uuid, p_target_id uuid, p_round integer, p_phase text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -3083,7 +3136,8 @@ BEGIN
 
   RETURN v_result || jsonb_build_object(
     'match', jsonb_build_object('number', m.match_number, 'phase', m.phase, 'round', m.round, 'startedAt', m.phase_started_at,
-      'endsAt', m.phase_ends_at, 'candidates', m.candidates, 'event', m.event, 'winner', m.winner),
+      'endsAt', m.phase_ends_at, 'candidates', m.candidates, 'event', m.event, 'winner', m.winner,
+      'done', to_jsonb(m.done), 'extended', to_jsonb(m.extended)),
     'me', jsonb_build_object('role', v_me.role, 'alive', v_me.alive, 'confirmed', v_me.confirmed,
       'vote', (SELECT target_id FROM mafia_votes WHERE room_id = p_room_id AND round = m.round AND ballot = v_ballot AND voter_id = v_uid),
       'target', (SELECT target_id FROM mafia_night_actions WHERE room_id = p_room_id AND round = m.round AND actor_id = v_uid),
@@ -3125,7 +3179,8 @@ BEGIN
            WHERE pronamespace = 'public'::regnamespace AND (proname LIKE 'mafia\_%' OR proname = 'can_join_voice') LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f.sig);
     IF f.proname IN ('can_join_voice', 'mafia_create_room', 'mafia_save_settings', 'mafia_start', 'mafia_back_to_lobby', 'mafia_leave',
-                     'mafia_claim_host', 'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state') THEN
+                     'mafia_claim_host', 'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state',
+                     'mafia_add_time', 'mafia_done_talking') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', f.sig);
     END IF;
   END LOOP;
@@ -3187,7 +3242,7 @@ BEGIN
         SELECT * INTO m FROM mafia_matches WHERE room_id = v_room;
         v_step := format('round %s, %s', m.round, m.phase);
         EXIT WHEN m.phase = 'results';
-        IF m.phase IN ('role-reveal', 'voting', 'revoting', 'mafia-pick') THEN
+        IF m.phase IN ('role-reveal', 'voting', 'revoting', 'mafia-pick', 'discussion') THEN
           -- Everybody agrees on one Mafia member, or on one of the others.
           SELECT user_id INTO v_target FROM mafia_players WHERE room_id = v_room AND alive
             AND (role = 'mafia') = (v_goal = 'citizens' AND m.phase <> 'mafia-pick') ORDER BY seat LIMIT 1;
@@ -3195,6 +3250,9 @@ BEGIN
           FOREACH v_id IN ARRAY v_ids LOOP
             PERFORM set_config('request.jwt.claim.sub', v_id::text, true), set_config('request.jwt.claims', json_build_object('sub', v_id)::text, true);
             IF m.phase = 'role-reveal' THEN PERFORM mafia_confirm_role(v_room);
+            ELSIF m.phase = 'discussion' THEN
+              IF v_id = v_ids[1] THEN PERFORM mafia_add_time(v_room); END IF;
+              PERFORM mafia_done_talking(v_room, true);
             ELSIF m.phase = 'mafia-pick' THEN PERFORM mafia_night_action(v_room, v_target);
             ELSE PERFORM mafia_vote(v_room, CASE WHEN v_id = v_target
               THEN (SELECT user_id FROM mafia_players WHERE room_id = v_room AND alive AND user_id <> v_id LIMIT 1) ELSE v_target END, m.round, m.phase);

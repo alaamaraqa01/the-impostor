@@ -129,6 +129,8 @@ export function createMafiaStore(roomId: string) {
       claimHost: () => act("Could not become the host", "mafia_claim_host"),
       confirmRole: () => act("Failed to confirm the role", "mafia_confirm_role"),
       nightAction: (targetId: string) => act("Could not save your choice", "mafia_night_action", { p_target_id: targetId }),
+      addTime: () => act("Could not add time", "mafia_add_time"),
+      doneTalking: (done: boolean) => act("Could not skip the discussion", "mafia_done_talking", { p_done: done }),
       vote: (targetId: string) => {
         const match = snapshot.state?.match;
         return act("Could not save your vote", "mafia_vote", { p_target_id: targetId, p_round: match?.round, p_phase: match?.phase });

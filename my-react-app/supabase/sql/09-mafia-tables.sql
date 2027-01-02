@@ -61,6 +61,11 @@ CREATE TABLE IF NOT EXISTS public.mafia_matches (
   version bigint NOT NULL DEFAULT 1
 );
 
+-- In the running discussion: who is done talking, and who has used their extra time. Everybody may see both.
+ALTER TABLE public.mafia_matches
+  ADD COLUMN IF NOT EXISTS done uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS extended uuid[] NOT NULL DEFAULT '{}';
+
 -- SECRET: who is what. Rows stay when somebody dies or leaves, so the results are complete.
 CREATE TABLE IF NOT EXISTS public.mafia_players (
   room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE,

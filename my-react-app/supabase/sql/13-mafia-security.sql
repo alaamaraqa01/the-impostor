@@ -12,7 +12,8 @@ BEGIN
            WHERE pronamespace = 'public'::regnamespace AND (proname LIKE 'mafia\_%' OR proname = 'can_join_voice') LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f.sig);
     IF f.proname IN ('can_join_voice', 'mafia_create_room', 'mafia_save_settings', 'mafia_start', 'mafia_back_to_lobby', 'mafia_leave',
-                     'mafia_claim_host', 'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state') THEN
+                     'mafia_claim_host', 'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state',
+                     'mafia_add_time', 'mafia_done_talking') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', f.sig);
     END IF;
   END LOOP;

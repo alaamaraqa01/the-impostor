@@ -94,11 +94,13 @@ const en = {
   nobodyLine: "Still tied. Nobody leaves today.",
   votes: "{count} votes", oneVote: "1 vote", automatic: "{count} did not vote in time. Their votes were drawn at random.",
 
-  discussTitle: "Who is lying?", discussHint: "Talk, accuse, defend. The vote starts by itself.",
+  discussTitle: "Who is lying?", discussHint: "Talk, accuse, defend. The vote starts when time is up, or when everyone wants to skip.",
   revoteTalkTitle: "Last words", revoteTalkHint: "Only these players can be chosen in the second vote.",
   voteTitle: "Who has to go?", revoteTitle: "The second vote", voteHint: "Everybody must vote. Your vote is secret and final.",
   confirmVote: "Vote for {name}", chooseSomeone: "Choose a player", voteSaved: "Your vote is in: {name}", votedCount: "{done} of {total} have voted",
   voted: "Voted",
+  addTime: "+30 seconds", timeAdded: "Time added", skipTalk: "Skip to the vote", keepTalking: "Keep talking",
+  skipCount: "{done} of {total} want to skip", wantsSkip: "Skip",
   spectator: "You are out. You can watch and listen, but the living cannot hear you.",
 
   citizensWin: "The town is safe", mafiaWins: "The Mafia rules the town",
@@ -206,11 +208,13 @@ const ar: Record<MafiaTextKey, string> = {
   nobodyLine: "ما زال التعادل قائمًا. لا أحد يخرج اليوم.",
   votes: "الأصوات: {count}", oneVote: "صوت واحد", automatic: "لم يصوّت في الوقت: {count}. تم اختيار أصواتهم عشوائيًا.",
 
-  discussTitle: "من الذي يكذب؟", discussHint: "تحدثوا واتهموا ودافعوا. التصويت يبدأ وحده.",
+  discussTitle: "من الذي يكذب؟", discussHint: "تحدثوا واتهموا ودافعوا. التصويت يبدأ عند انتهاء الوقت، أو عندما يطلب الجميع التخطي.",
   revoteTalkTitle: "الكلمات الأخيرة", revoteTalkHint: "يمكن اختيار هؤلاء فقط في التصويت الثاني.",
   voteTitle: "من يجب أن يخرج؟", revoteTitle: "التصويت الثاني", voteHint: "على الجميع أن يصوّت. صوتك سري ونهائي.",
   confirmVote: "صوّت ضد {name}", chooseSomeone: "اختر لاعبًا", voteSaved: "تم تسجيل صوتك: {name}", votedCount: "صوّت {done} من {total}",
   voted: "صوّت",
+  addTime: "+30 ثانية", timeAdded: "تمت إضافة الوقت", skipTalk: "تخطي إلى التصويت", keepTalking: "متابعة النقاش",
+  skipCount: "{done} من {total} يريدون التخطي", wantsSkip: "تخطي",
   spectator: "أنت خارج اللعبة. يمكنك المشاهدة والاستماع، لكن الأحياء لا يسمعونك.",
 
   citizensWin: "المدينة بأمان", mafiaWins: "المافيا تحكم المدينة",

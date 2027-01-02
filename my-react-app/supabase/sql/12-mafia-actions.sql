@@ -133,6 +133,49 @@ BEGIN
 END;
 $$;
 
+-- Checks that this player may speak in a discussion that is still running. The caller holds the room lock.
+CREATE FUNCTION public.mafia_check_talking(p_room_id uuid)
+RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM mafia_players WHERE room_id = p_room_id AND user_id = auth.uid() AND alive) THEN
+    RAISE EXCEPTION 'Only living players can change the discussion';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM mafia_matches
+                 WHERE room_id = p_room_id AND phase IN ('discussion', 'revote-talk') AND now() <= phase_ends_at) THEN
+    RAISE EXCEPTION 'The discussion is already over';
+  END IF;
+END;
+$$;
+
+-- 30 more seconds, once per player in each discussion. Asking for time also means: not done talking.
+CREATE FUNCTION public.mafia_add_time(p_room_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM lock_room(p_room_id);
+  PERFORM mafia_check_talking(p_room_id);
+  UPDATE mafia_matches
+  SET phase_ends_at = phase_ends_at + interval '30 seconds', extended = extended || auth.uid(),
+      done = array_remove(done, auth.uid()), version = version + 1
+  WHERE room_id = p_room_id AND auth.uid() <> ALL (extended);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'You have already added time to this discussion';
+  END IF;
+END;
+$$;
+
+-- "I am done talking", or back again. The vote starts when everybody is done.
+CREATE FUNCTION public.mafia_done_talking(p_room_id uuid, p_done boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM lock_room(p_room_id);
+  PERFORM mafia_check_talking(p_room_id);
+  UPDATE mafia_matches
+  SET done = array_remove(done, auth.uid()) || CASE WHEN p_done THEN ARRAY[auth.uid()] ELSE '{}'::uuid[] END, version = version + 1
+  WHERE room_id = p_room_id;
+  PERFORM mafia_advance_if_complete(p_room_id);
+END;
+$$;
+
 -- p_round and p_phase say which vote the player was looking at, so a late tap never counts in the next one.
 CREATE FUNCTION public.mafia_vote(p_room_id uuid, p_target_id uuid, p_round integer, p_phase text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -222,7 +265,8 @@ BEGIN
 
   RETURN v_result || jsonb_build_object(
     'match', jsonb_build_object('number', m.match_number, 'phase', m.phase, 'round', m.round, 'startedAt', m.phase_started_at,
-      'endsAt', m.phase_ends_at, 'candidates', m.candidates, 'event', m.event, 'winner', m.winner),
+      'endsAt', m.phase_ends_at, 'candidates', m.candidates, 'event', m.event, 'winner', m.winner,
+      'done', to_jsonb(m.done), 'extended', to_jsonb(m.extended)),
     'me', jsonb_build_object('role', v_me.role, 'alive', v_me.alive, 'confirmed', v_me.confirmed,
       'vote', (SELECT target_id FROM mafia_votes WHERE room_id = p_room_id AND round = m.round AND ballot = v_ballot AND voter_id = v_uid),
       'target', (SELECT target_id FROM mafia_night_actions WHERE room_id = p_room_id AND round = m.round AND actor_id = v_uid),

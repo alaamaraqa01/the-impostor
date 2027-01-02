@@ -139,6 +139,45 @@ test("voting: secret, once, never for yourself, and closed when everyone has vot
   assert.equal(event.role, (await g.rows())[1].role);
 });
 
+test("the discussion: each player adds time once, and it ends when everybody wants to skip", async () => {
+  const g = await mafia(); await g.to("discussion");
+  const more = (n) => rpc(n, "mafia_add_time", g.room), skip = (n, done = true) => rpc(n, "mafia_done_talking", g.room, done);
+  for (const n of g.everyone) await g.see(n);
+  const before = await g.match();
+  await skip(2); await Promise.all([more(1), more(2)]);
+  const after = await g.match();
+  assert.equal(after.phase_ends_at - before.phase_ends_at, 60_000);
+  assert.deepEqual(after.done, [], "asking for time takes the wish to skip back");
+  await assert.rejects(more(1), /already added time/);
+  assert.equal((await g.see(5)).match.extended.length, 2);
+  await assert.rejects(skip(30), /Only living players/);
+  await assert.rejects(more(30), /Only living players/);
+
+  for (const n of g.everyone.slice(1)) { await skip(n); await skip(n); }
+  assert.equal(await g.phase(), "discussion", "one player still talks");
+  assert.equal((await g.match()).done.length, 6, "a double tap counts once");
+  await skip(7, false); await skip(1);
+  assert.equal(await g.phase(), "discussion");
+  await skip(7);
+  assert.equal(await g.phase(), "voting");
+  assert.deepEqual((await g.match()).done, []);
+  await assert.rejects(more(3), /already over/);
+  await assert.rejects(skip(3), /already over/);
+
+  // The next day starts fresh. The dead have no say, and nobody waits for a player who is gone.
+  const dead = (await g.living("citizen"))[0];
+  await g.voteOut(dead); await g.to("discussion");
+  const living = await g.living();
+  for (const n of living) await g.see(n);
+  await assert.rejects(skip(dead), /Only living players/);
+  await more(living[0]);
+  await g.offline(living[1]);
+  for (const n of living.slice(2)) await skip(n);
+  assert.equal(await g.phase(), "discussion");
+  await skip(living[0]);
+  assert.equal(await g.phase(), "voting");
+});
+
 test("voting is mandatory: the first day always eliminates exactly one player", async () => {
   for (let k = 0; k < 6; k++) {
     const g = await mafia({ tie_rule: "nobody" });

@@ -5,7 +5,7 @@ CREATE FUNCTION public.mafia_enter(p_room_id uuid, p_phase text, p_seconds integ
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   UPDATE mafia_matches
   SET phase = p_phase, phase_started_at = now(), phase_ends_at = now() + make_interval(secs => p_seconds),
-      event = COALESCE(p_event, event), version = version + 1
+      event = COALESCE(p_event, event), done = '{}', extended = '{}', version = version + 1
   WHERE room_id = p_room_id;
 $$;
 
@@ -213,7 +213,12 @@ BEGIN
      OR (m.phase IN ('voting', 'revoting') AND NOT EXISTS (
         SELECT 1 FROM mafia_players p WHERE p.room_id = p_room_id AND p.alive AND NOT EXISTS (
           SELECT 1 FROM mafia_votes v WHERE v.room_id = p_room_id AND v.round = m.round AND v.voter_id = p.user_id
-            AND v.ballot = CASE m.phase WHEN 'voting' THEN 1 ELSE 2 END))) THEN
+            AND v.ballot = CASE m.phase WHEN 'voting' THEN 1 ELSE 2 END)))
+     -- A discussion ends early when every living player is done talking. Only a disconnected player is not waited for.
+     OR (m.phase IN ('discussion', 'revote-talk') AND EXISTS (
+        SELECT 1 FROM mafia_players WHERE room_id = p_room_id AND alive AND user_id = ANY (m.done)) AND NOT EXISTS (
+        SELECT 1 FROM mafia_players p WHERE p.room_id = p_room_id AND p.alive AND p.user_id <> ALL (m.done)
+          AND mafia_is_online(p_room_id, p.user_id))) THEN
     PERFORM mafia_advance(p_room_id);
   END IF;
 END;

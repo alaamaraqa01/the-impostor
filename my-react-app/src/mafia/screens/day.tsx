@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Check, Eye } from "lucide-react";
-import { blockedReason, isVote } from "../rules";
+import { Check, Eye, SkipForward, TimerReset } from "lucide-react";
+import { blockedReason, isTalk, isVote } from "../rules";
 import type { MafiaTextKey } from "../text";
 import type { MafiaPhase } from "../types";
 import type { MatchView } from "./game-context";
@@ -20,7 +20,13 @@ export default function Day({ view }: { view: MatchView }) {
   const [title, hint] = TEXT[match.phase] ?? ["discussTitle", "discussHint"];
   const voting = isVote(match.phase);
   const canVote = voting && me.alive && !me.vote;
+  const talking = isTalk(match.phase) && match.done !== undefined;
+  const done = match.done ?? [];
+  const wantsSkip = done.includes(myId);
+  const addedTime = match.extended?.includes(myId) ?? false;
   const living = state.players.filter((player) => player.alive);
+  // The database does not wait for a disconnected player.
+  const awaited = living.filter((player) => player.online || done.includes(player.id));
   const out = state.players.filter((player) => !player.alive);
   const tied = match.phase === "revote-talk" || match.phase === "revoting" ? (match.candidates ?? []) : null;
   // If the chosen player left the room, the choice is void.
@@ -39,7 +45,8 @@ export default function Day({ view }: { view: MatchView }) {
             speaking={speakingIds.includes(player.id)}
             selected={voting && (me.vote ?? chosen) === player.id}
             blocked={canVote ? blockedReason(match, me, state.settings, myId, player) !== null : tied !== null && !tied.includes(player.id)}
-            badge={voting && player.voted ? <><Check size={13} strokeWidth={3} aria-hidden="true" />{say("voted")}</> : undefined}
+            badge={voting && player.voted ? <><Check size={13} strokeWidth={3} aria-hidden="true" />{say("voted")}</>
+              : talking && done.includes(player.id) ? <><SkipForward size={13} strokeWidth={3} className="rtl:-scale-x-100" aria-hidden="true" />{say("wantsSkip")}</> : undefined}
             onSelect={canVote ? () => setChoice(player.id) : undefined}
             disabled={busy}
           />
@@ -51,6 +58,23 @@ export default function Day({ view }: { view: MatchView }) {
           <h2>{say("out")}</h2>
           <CardGrid count={20}>{out.map((player) => <PlayerCard key={player.id} player={player} say={say} showRole isMe={player.id === myId} />)}</CardGrid>
         </section>
+      )}
+
+      {talking && (
+        <div className="m-dock">
+          <p role="status">{say("skipCount", { done: awaited.filter((player) => done.includes(player.id)).length, total: awaited.length })}</p>
+          {me.alive && (
+            <>
+              <button type="button" className="m-btn is-quiet" disabled={addedTime || busy} onClick={() => void actions.addTime()}>
+                <TimerReset size={18} aria-hidden="true" />{say(addedTime ? "timeAdded" : "addTime")}
+              </button>
+              <button type="button" className={`m-btn ${wantsSkip ? "is-quiet" : "is-blood"}`} aria-pressed={wantsSkip} disabled={busy}
+                onClick={() => void actions.doneTalking(!wantsSkip)}>
+                {!wantsSkip && <SkipForward size={18} className="rtl:-scale-x-100" aria-hidden="true" />}{say(wantsSkip ? "keepTalking" : "skipTalk")}
+              </button>
+            </>
+          )}
+        </div>
       )}
 
       {voting && (

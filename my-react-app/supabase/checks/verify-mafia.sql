@@ -19,9 +19,9 @@ checks(check_name, ok) AS (
   SELECT 'Players can run: ' || f, COALESCE((SELECT bool_and(has_function_privilege('authenticated', oid, 'EXECUTE')) FROM pg_proc
      WHERE pronamespace = 'public'::regnamespace AND proname = f), false)
     FROM unnest(ARRAY['mafia_create_room', 'mafia_save_settings', 'mafia_start', 'mafia_back_to_lobby', 'mafia_leave', 'mafia_claim_host',
-      'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state', 'can_join_voice']) f
+      'mafia_confirm_role', 'mafia_night_action', 'mafia_vote', 'mafia_get_state', 'mafia_add_time', 'mafia_done_talking', 'can_join_voice']) f
   UNION ALL
-  SELECT 'Players can run nothing else of Mafia', (SELECT count(*) = 10 FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+  SELECT 'Players can run nothing else of Mafia', (SELECT count(*) = 12 FROM pg_proc WHERE pronamespace = 'public'::regnamespace
      AND proname LIKE 'mafia\_%' AND has_function_privilege('authenticated', oid, 'EXECUTE'))
   UNION ALL
   SELECT 'Signed-out visitors can run nothing of Mafia', NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace

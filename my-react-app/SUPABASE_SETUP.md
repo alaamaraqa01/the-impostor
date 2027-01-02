@@ -1,6 +1,8 @@
 # Supabase setup
 
-**Mafia, 2027-01-02: done.** `supabase/mafia-setup.sql` ran on the live project with both self-tests PASS.
+**To do (2027-01-02): run `supabase/mafia-setup.sql` once more.** An earlier version ran on the live project with both self-tests PASS. The new
+version adds the "+30 seconds" and "Skip to the vote" buttons: two columns on `mafia_matches` (`done`, `extended`) and the functions
+`mafia_add_time` and `mafia_done_talking`. It deletes no rows. Until then the two buttons stay hidden and Mafia works as before.
 [supabase/MAFIA_SETUP_GUIDE.md](supabase/MAFIA_SETUP_GUIDE.md) has the complete SQL, the checks and the undo. It adds 7 tables, the
 functions and access rules of Mafia, and two Realtime tables. No new secret, environment variable, bucket or Edge Function.
 

@@ -47,6 +47,8 @@ A separate game on the same rooms, sign-in, voice and reactions. The database ru
 vote, and decides the winner. Devices only ask `mafia_get_state` what they may see, every 2.5 s and at every Realtime signal.
 
 - **Order:** roles -> night 1 (Mafia meets, Investigator) -> discussion -> vote -> night 2 (Mafia, Doctor, Investigator) -> result -> discussion ...
+- **Discussion:** each living player can add 30 seconds once per discussion. The vote starts early when every living, connected player has tapped
+  "Skip to the vote"; a tap can be taken back. Nobody can skip alone, not even the host, who may be Mafia.
 - **Decisions the brief left open:** a missing vote is drawn at random, because voting is mandatory; if the Mafia does not agree in time nobody dies,
   and the town reads the same sentence as after a rescue; if hidden roles are chosen, a role whose player is out is still called, so the silence
   reveals nothing; if the host disappears, any player can take over.

@@ -71,6 +71,7 @@ against the live project.
 | Player counts from 4 to 20, role distribution | Pass | 6, 7 and 20 players |
 | Each player gets only their own role | Pass | Pass |
 | First night: Mafia meets, Investigator checks, nobody dies | Pass | Pass |
+| Discussion: +30 seconds once per player; skip when everybody wants to, take it back, disconnected and eliminated players | Pass | Pass (add, skip, take back) |
 | Mafia must agree on one target | Pass | Pass |
 | Doctor saves the target; self and repeated protection | Pass | Pass (save) |
 | Mandatory secret vote, no self-vote, no second vote, missing votes | Pass | Pass |

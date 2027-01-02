@@ -53,6 +53,7 @@ const NIGHT: ReadonlySet<MafiaPhase> = new Set<MafiaPhase>([
 ]);
 
 export const isNight = (phase: MafiaPhase) => NIGHT.has(phase);
+export const isTalk = (phase: MafiaPhase) => phase === "discussion" || phase === "revote-talk";
 export const isVote = (phase: MafiaPhase) => phase === "voting" || phase === "revoting";
 
 const AWAKE: Partial<Record<MafiaPhase, Role>> = {

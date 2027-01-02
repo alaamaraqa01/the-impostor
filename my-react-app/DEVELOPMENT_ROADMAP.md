@@ -6,6 +6,7 @@ Updated 2027-01-02. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`
 |---|---|---|---|---|---|---|
 | P0 | Mafia: database on the live project | Completed | - | `supabase/MAFIA_SETUP_GUIDE.md` | - | Self-test and a scripted match, both live |
 | P0 | Mafia: rules, screens, characters, animations | Completed | - | `src/mafia/`, `supabase/sql/09` to `14` | - | `npm test`, browser run |
+| P1 | Mafia: add time to the discussion, or skip it together | **Blocked** | You run the new `supabase/mafia-setup.sql`; then publish | `supabase/sql/09`, `11` to `14`, `src/mafia/screens/day.tsx` | You | `npm test`, browser run |
 | P1 | Mafia: play on real phones, with voice | Not started | Publish the frontend, then play with 4 or more people | - | Published frontend | `QA_TEST_PLAN.md` |
 | P0 | First five SQL scripts (1-11, 16) | Completed | - | Now part of `supabase/setup.sql` | - | Live check |
 | P0 | Match cannot start on the live project (29-32) | Completed | `setup.sql` ran on the live project | `supabase/setup.sql` | - | Built-in self-test passed live |

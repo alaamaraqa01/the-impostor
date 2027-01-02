@@ -61,6 +61,9 @@ export interface MafiaMatch {
   candidates: string[] | null;
   event: MafiaEvent | null;
   winner: Team | null;
+  /** Who is done talking, and who has added time, in this discussion. Missing until the newer database script has run. */
+  done?: string[];
+  extended?: string[];
 }
 
 export interface MafiaMe {

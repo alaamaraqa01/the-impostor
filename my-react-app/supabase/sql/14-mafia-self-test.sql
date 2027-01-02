@@ -32,7 +32,7 @@ BEGIN
         SELECT * INTO m FROM mafia_matches WHERE room_id = v_room;
         v_step := format('round %s, %s', m.round, m.phase);
         EXIT WHEN m.phase = 'results';
-        IF m.phase IN ('role-reveal', 'voting', 'revoting', 'mafia-pick') THEN
+        IF m.phase IN ('role-reveal', 'voting', 'revoting', 'mafia-pick', 'discussion') THEN
           -- Everybody agrees on one Mafia member, or on one of the others.
           SELECT user_id INTO v_target FROM mafia_players WHERE room_id = v_room AND alive
             AND (role = 'mafia') = (v_goal = 'citizens' AND m.phase <> 'mafia-pick') ORDER BY seat LIMIT 1;
@@ -40,6 +40,9 @@ BEGIN
           FOREACH v_id IN ARRAY v_ids LOOP
             PERFORM set_config('request.jwt.claim.sub', v_id::text, true), set_config('request.jwt.claims', json_build_object('sub', v_id)::text, true);
             IF m.phase = 'role-reveal' THEN PERFORM mafia_confirm_role(v_room);
+            ELSIF m.phase = 'discussion' THEN
+              IF v_id = v_ids[1] THEN PERFORM mafia_add_time(v_room); END IF;
+              PERFORM mafia_done_talking(v_room, true);
             ELSIF m.phase = 'mafia-pick' THEN PERFORM mafia_night_action(v_room, v_target);
             ELSE PERFORM mafia_vote(v_room, CASE WHEN v_id = v_target
               THEN (SELECT user_id FROM mafia_players WHERE room_id = v_room AND alive AND user_id <> v_id LIMIT 1) ELSE v_target END, m.round, m.phase);
