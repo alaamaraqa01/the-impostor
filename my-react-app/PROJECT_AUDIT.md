@@ -110,6 +110,7 @@ Host transfer (a match survives without the host, but only the host can use Play
 | 52 | Pass & Play: questions followed a clock instead of the table | fixed: one question at a time with a "finished asking" button, whoever answered asks next in Round 1, no discussion timer |
 | 53 | **Rule change, asked for by the owner, all modes.** Round 2 used to exclude the player who asked you in Round 1, Round 3 everybody you had already asked | fixed and live: Round 2 excludes the player you asked in Round 1, Round 3 allows anyone |
 | 54 | **Change asked for by the owner.** Pass & Play sent the device round the whole table before the Impostor could guess | fixed: the last screen names the Impostor to everyone and offers the words at once. With several Impostors all are named and they pick one word together. Online and Local do not name anyone before the results. No SQL |
+| 55 | Voice worked with `pnpm dev` only: a published site asked its own address for a token, and the `livekit-token` function was not deployed | fixed in the app, which now asks Supabase; the function is deployed and its tokens are accepted by LiveKit |
 
 ## E. Supabase status
 

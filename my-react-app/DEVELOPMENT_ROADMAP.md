@@ -12,7 +12,7 @@ Updated 2026-12-30. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`
 | P0 | Pass & Play dead ends (12) | Completed | - | `App.tsx`, `game-page.tsx` | Upgrade | Browser run |
 | P1 | Leaving, removal, closed rooms, resync (9, 14, 15) | Completed | - | `src/room/`, `manage-players.tsx` | Upgrade | `npm test`, browser run |
 | P1 | First commit (28) | Not started | Commit the project | - | - | - |
-| P1 | Voice in production (21) | **Blocked** - needs you | Deploy the function, set secrets and URL | `functions/livekit-token` | LiveKit keys | Two devices talking |
+| P1 | Voice in production (21) | In progress | Function and secrets are live. Publish the new frontend, then test with two devices | `functions/livekit-token` | LiveKit keys | Two devices talking |
 | P1 | Match survives an absent host | Completed in the scripts | Real host transfer is still open | `supabase/setup.sql`, `results-panel.tsx` | Setup | `npm test`, browser run |
 | P1 | Online/offline indicators | Not started | Supabase Realtime presence | `src/room/sync.ts`, `game-table.tsx` | - | Close one tab |
 | P2 | Seated characters, green/red turns, visible reactions, new lobby (45-47) | Completed | - | `person.tsx`, `game-table.tsx`, `turn.ts`, `lobby-page.tsx` | - | `npm test`, browser run |

@@ -52,6 +52,8 @@ Results from 2026-12-29. **Auto** = `npm test` (the real SQL in an in-process Po
 
 **After the second `setup.sql` run, 2026-12-30, live project:** every `verify.sql` row says PASS. A scripted Local match with four players confirmed that new characters are accepted, Round 2 refuses the player you asked in Round 1, Round 3 offers everybody, and the match reaches the results.
 
+**Voice function, 2027-01-02:** the function code ran in Node with the real settings: a room member gets a token that LiveKit accepts, an outsider gets 403, no sign-in 401, missing secrets 503. The deployed function gave the same results on the live project. Not tested: two people talking.
+
 **Live project, 2026-12-29:** creating (all modes, 10 at once, 30 seats) and joining (same name at the same moment, lower-case code) passed. Starting a match failed before the setup (audit item 29) and works now.
 
 ## Live checks after the setup (needs three devices or browser profiles)

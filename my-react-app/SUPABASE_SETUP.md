@@ -2,7 +2,7 @@
 
 **Status on 2026-12-30: done.** `setup.sql` ran on the live project with a self-test PASS for each mode, and every row of `verify.sql` says PASS.
 It includes the 20-player limit, all 20 characters and the asking rules (Round 2: anyone but the player you asked in Round 1; Round 3: anyone).
-Nothing to run now. The steps below are for a new project or a later change. Still open: voice on the deployed site.
+Nothing to run now. The steps below are for a new project or a later change. The voice function is deployed too; the published site needs the current frontend to use it.
 
 ## Run this
 
@@ -110,22 +110,30 @@ Get-Content -Raw -Encoding UTF8 supabase\optional\auto-cleanup.sql | Set-Clipboa
 
 ## Voice chat in production
 
-Locally the Vite dev server issues voice tokens. A deployed site has no such server, so it needs the Edge Function.
-Replace the placeholders. The values are in the LiveKit Cloud dashboard under **Settings -> Keys**; the project ref is in your Supabase URL.
+`pnpm dev` hands out voice tokens itself. A published site has no such server, so it asks the Supabase Edge Function
+`livekit-token`. Without it, players see "Voice chat is not available right now".
+
+1. Dashboard -> **Edge Functions** -> **Secrets**. Copy the three LiveKit lines from `.env`, paste them as new secrets and save:
 
 ```powershell
-npx supabase login
+Get-Content .env | Where-Object { $_ -match '^LIVEKIT_' } | Set-Clipboard
 ```
+
+2. Dashboard -> **Edge Functions** -> **Deploy a new function** -> **Via Editor**. Name it exactly `livekit-token`, replace the sample
+   code with this, and deploy:
 
 ```powershell
-npx supabase secrets set LIVEKIT_URL=wss://YOUR-PROJECT.livekit.cloud LIVEKIT_API_KEY=YOUR_KEY LIVEKIT_API_SECRET=YOUR_SECRET --project-ref YOUR_PROJECT_REF
+Get-Content -Raw -Encoding UTF8 supabase\functions\livekit-token\index.ts | Set-Clipboard
 ```
+
+3. Open the function's settings and switch **Verify JWT** off. This is safe: the function checks the user and their room itself.
+4. Publish the current frontend again.
+
+Verify: this should print 401 (running, asks for a sign-in). 404 means not deployed, 503 means the secrets are missing.
 
 ```powershell
-npx supabase functions deploy livekit-token --no-verify-jwt --project-ref YOUR_PROJECT_REF
+curl.exe -s -o NUL -w "%{http_code}" -X POST https://YOUR_PROJECT_REF.supabase.co/functions/v1/livekit-token
 ```
-
-`--no-verify-jwt` is safe here because the function checks the user and their room membership itself.
 
 ## Environment variables
 
@@ -133,7 +141,7 @@ npx supabase functions deploy livekit-token --no-verify-jwt --project-ref YOUR_P
 |---|---|---|---|
 | `VITE_SUPABASE_URL` | `https://YOUR_PROJECT_REF.supabase.co` | Supabase -> Settings -> API | Yes |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | Supabase -> Settings -> API Keys | Yes |
-| `VITE_LIVEKIT_TOKEN_URL` (production only) | `https://YOUR_PROJECT_REF.supabase.co/functions/v1/livekit-token` | The deploy above | Yes |
+| `VITE_LIVEKIT_TOKEN_URL` (optional) | Another address for voice tokens | Not needed: the app uses the function of `VITE_SUPABASE_URL` | Yes |
 | `LIVEKIT_URL` | `wss://YOUR-PROJECT.livekit.cloud` | LiveKit | Server only |
 | `LIVEKIT_API_KEY` | `API...` | LiveKit | **Never** |
 | `LIVEKIT_API_SECRET` | - | LiveKit | **Never** |

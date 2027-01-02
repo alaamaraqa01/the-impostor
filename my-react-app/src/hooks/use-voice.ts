@@ -40,23 +40,34 @@ async function requestMicrophone(): Promise<MicrophoneResult> {
   }
 }
 
+/** `pnpm dev` hands out voice tokens itself. A published site asks the Supabase function. */
+const TOKEN_URL =
+  import.meta.env.VITE_LIVEKIT_TOKEN_URL ||
+  (import.meta.env.DEV
+    ? "/api/livekit-token"
+    : `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/livekit-token`);
+
 /** Returns null when this deployment has no voice server. */
 async function fetchVoiceToken(roomId: string) {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Sign in before joining voice chat");
 
-  const response = await fetch(import.meta.env.VITE_LIVEKIT_TOKEN_URL ?? "/api/livekit-token", {
+  const response = await fetch(TOKEN_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${data.session.access_token}`,
+      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     },
     body: JSON.stringify({ roomId }),
   });
 
-  // A static host answers with its own 404 page when the token server is not set up.
+  // 404: the function is not deployed. 503: it is, but its LiveKit secrets are missing.
   const isJson = response.headers.get("content-type")?.includes("json");
-  if (response.status === 503 || !isJson) return null;
+  if (response.status === 404 || response.status === 503 || !isJson) {
+    console.warn(`Voice chat is not set up (${response.status}). See SUPABASE_SETUP.md.`);
+    return null;
+  }
 
   const payload = (await response.json()) as { token?: string; url?: string; error?: string };
   if (!response.ok || !payload.token || !payload.url) {

@@ -61,7 +61,7 @@ async function canJoinVoice(
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -81,7 +81,8 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("LIVEKIT_API_KEY");
   const apiSecret = Deno.env.get("LIVEKIT_API_SECRET");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseAnon = Deno.env.get("SUPABASE_ANON_KEY");
+  // The public key the app already uses. Projects with the new API keys may have no working legacy key.
+  const supabaseAnon = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY");
 
   if (!livekitUrl || !apiKey || !apiSecret || !supabaseUrl || !supabaseAnon) {
     return json({ error: "Voice chat is not configured" }, 503);
