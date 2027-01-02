@@ -110,8 +110,15 @@ export function createRoomStore() {
 
   const get = () => state;
 
+  // Looks chosen on this device that the database may not repeat yet. They win over older answers.
+  const chosenLooks = new Map<string, string>();
+  const withChosenLooks = (players: Player[]) =>
+    chosenLooks.size === 0
+      ? players
+      : players.map((player) => ({ ...player, characterId: chosenLooks.get(player.id) ?? player.characterId }));
+
   const set = (patch: Partial<RoomState>) => {
-    state = { ...state, ...patch };
+    state = { ...state, ...patch, ...(patch.players && { players: withChosenLooks(patch.players) }) };
     listeners.forEach((listener) => listener());
   };
 
@@ -120,6 +127,20 @@ export function createRoomStore() {
     return () => {
       listeners.delete(listener);
     };
+  };
+
+  /** Shows a look at once, before the database has answered. */
+  const chooseLook = (playerId: string, characterId: string) => {
+    chosenLooks.set(playerId, characterId);
+    set({ players: state.players });
+  };
+
+  /** From now on the database decides again. With `fallback`, the choice failed and the old look returns. */
+  const releaseLook = (playerId: string, fallback?: string) => {
+    chosenLooks.delete(playerId);
+    if (fallback) {
+      set({ players: state.players.map((player) => (player.id === playerId ? { ...player, characterId: fallback } : player)) });
+    }
   };
 
   /** Makes every running request of these kinds count as outdated. */
@@ -186,6 +207,7 @@ export function createRoomStore() {
     patch: Pick<RoomState, "roomId" | "roomCode" | "currentUserId"> & Partial<RoomState>
   ) => {
     applyLiveState(null);
+    chosenLooks.clear();
     set({
       actorUserId: patch.currentUserId,
       roomStatus: "waiting",
@@ -203,7 +225,7 @@ export function createRoomStore() {
     openRoom({ roomId: null, roomCode: null, currentUserId: null, sessionSettings: readSettings(), error });
   };
 
-  return { get, set, subscribe, begin, cancel, applyLiveState, setActor, openRoom, closeRoom };
+  return { get, set, subscribe, begin, cancel, applyLiveState, chooseLook, releaseLook, setActor, openRoom, closeRoom };
 }
 
 export type RoomStore = ReturnType<typeof createRoomStore>;

@@ -69,6 +69,23 @@ test("passing the device, a new match and leaving all forget the secrets", () =>
   );
 });
 
+test("a look chosen here shows at once and survives an older answer, until the database decides again", () => {
+  const store = openStore();
+  const seat = (characterId: string) => [{ id: "me", rowId: "1", name: "Me", isHost: true, isReady: false, characterId }];
+  const look = () => store.get().players[0].characterId;
+  store.set({ players: seat("mask") });
+  store.chooseLook("me", "crown");
+  assert.equal(look(), "crown");
+  store.set({ players: seat("mask") });
+  assert.equal(look(), "crown", "a late answer with the old look");
+  store.releaseLook("me");
+  store.set({ players: seat("rose") });
+  assert.equal(look(), "rose");
+  store.chooseLook("me", "crown");
+  store.releaseLook("me", "rose");
+  assert.equal(look(), "rose", "a refused choice goes back");
+});
+
 test("only the player whose turn it is sees a saved choice as their own", () => {
   const store = openStore();
   const turn = { current_asker_user_id: "me", current_target_user_id: "sam" };

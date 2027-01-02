@@ -1,6 +1,6 @@
 import "./mafia.css";
 import { useEffect, useState } from "react";
-import { DoorOpen, IdCard, Languages, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { DoorOpen, IdCard, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import ReactionBar from "../components/game/reaction-bar";
 import ReactionFeed from "../components/game/reaction-feed";
 import ErrorBanner from "../components/shared/error-banner";
@@ -112,7 +112,7 @@ export default function MafiaGame({
           <button type="button" onClick={onToggleSound} aria-label={t(language, soundEnabled ? "soundOn" : "soundOff")} title={t(language, soundEnabled ? "soundOn" : "soundOff")}>
             {soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
-          <button type="button" onClick={onToggleLanguage} aria-label={t(language, "language")} title={t(language, "language")}><Languages size={20} /></button>
+          <button type="button" onClick={onToggleLanguage} aria-label={t(language, "language")} title={t(language, "language")}><b lang={language === "ar" ? "en" : "ar"}>{language === "ar" ? "EN" : "ع"}</b></button>
           <button type="button" onClick={() => setOpen("leave")} aria-label={say("leave")} title={say("leave")}><DoorOpen size={20} /></button>
         </span>
       </nav>
@@ -164,7 +164,7 @@ export default function MafiaGame({
       )}
       {open === "leave" && (
         <Dialog label={say("leave")} onClose={() => setOpen(null)}>
-          <p className="m-lead">{say(running && me?.alive ? "leaveMatch" : "leaveLobby")}</p>
+          <p className="m-lead">{say(isHost ? "leaveHost" : running && me?.alive ? "leaveMatch" : "leaveLobby")}</p>
           <div className="m-actions">
             <button type="button" className="m-btn is-quiet" onClick={() => setOpen(null)}>{say("stay")}</button>
             <button type="button" className="m-btn is-blood" onClick={() => void room.leaveRoom()}>{say("leave")}</button>

@@ -1,3 +1,4 @@
+import "../mafia.css";
 import { roleArt } from "../art/cast";
 import Portrait from "../art/portrait";
 

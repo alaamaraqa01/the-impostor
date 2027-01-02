@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { getStoredLanguage, t } from "../../lib/i18n";
 import Button from "./button";
 
 interface Props {
@@ -22,15 +23,14 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.message) {
+      const language = getStoredLanguage();
       return (
         <main className="app-shell">
           <section className="panel p-8">
-            <h1 className="text-2xl font-black">Something went wrong</h1>
-            <p className="mt-3 text-[var(--muted)]">
-              Your seat is saved. Reload the page to return to the table.
-            </p>
+            <h1 className="text-2xl font-black">{t(language, "crashTitle")}</h1>
+            <p className="mt-3 text-[var(--muted)]">{t(language, "crashText")}</p>
             <Button className="mt-5" onClick={() => window.location.reload()}>
-              Reload
+              {t(language, "reload")}
             </Button>
           </section>
         </main>

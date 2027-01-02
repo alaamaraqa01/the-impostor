@@ -12,6 +12,7 @@ function createRoom() {
       ...createLobbyActions(store),
       ...createMatchActions(store),
       setActorUserId: (id: string | null) => changeActor(store, id),
+      clearError: () => store.set({ error: null }),
     },
   };
 }

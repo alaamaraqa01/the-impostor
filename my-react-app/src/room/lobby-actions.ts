@@ -9,6 +9,7 @@ import { loadLiveState, loadPhaseData } from "./load";
 import { clearStoredRoom, readSession, readSettings, storeSession, storeSettings } from "./storage";
 import type { RoomStore } from "./store";
 
+const LOOK_SETTLE_MS = 2_000;
 const NAME_RULE = "Enter a name with 2 to 20 characters.";
 
 const saveTimers = (roomId: string, settings: Pick<SessionSettings, "discussionSeconds" | "votingSeconds">) =>
@@ -176,16 +177,39 @@ export function createLobbyActions(store: RoomStore) {
       set({ sessionSettings: next });
     });
 
-  const setCharacter = (characterId: string, playerId?: string) =>
-    act(
-      "Failed to update character",
-      "set_player_character",
-      {
-        p_character_id: characterId,
-        ...(get().sessionSettings.gameMode === "pass_play" && playerId && { p_actor_id: playerId }),
-      },
-      { busy: false }
-    );
+  // One request per seat at a time. Quick taps skip the looks in between and send only the last one.
+  const wantedLooks = new Map<string, string>();
+
+  const setCharacter = async (characterId: string, playerId?: string) => {
+    const { roomId, currentUserId, players, sessionSettings } = get();
+    const seatId = playerId ?? currentUserId;
+    const seat = players.find((player) => player.id === seatId);
+    if (!seat || seat.characterId === characterId) return true;
+
+    const isSending = wantedLooks.has(seat.id);
+    wantedLooks.set(seat.id, characterId);
+    store.chooseLook(seat.id, characterId);
+    if (isSending) return true;
+
+    let saved = seat.characterId;
+    let ok = true;
+    while (ok && get().roomId === roomId && wantedLooks.get(seat.id) !== saved) {
+      const next = wantedLooks.get(seat.id) as string;
+      ok = await act(
+        "Failed to update character",
+        "set_player_character",
+        { p_character_id: next, ...(sessionSettings.gameMode === "pass_play" && { p_actor_id: seat.id }) },
+        { busy: false }
+      );
+      if (ok) saved = next;
+    }
+    wantedLooks.delete(seat.id);
+    if (get().roomId !== roomId) return ok;
+    if (!ok) store.releaseLook(seat.id, saved);
+    // Answers that were already on their way may still hold an older look.
+    else window.setTimeout(() => !wantedLooks.has(seat.id) && store.releaseLook(seat.id), LOOK_SETTLE_MS);
+    return ok;
+  };
 
   const addPassPlayPlayer = async (name: string) => {
     if (!isValidPlayerName(name)) return set({ error: NAME_RULE });
@@ -209,9 +233,11 @@ export function createLobbyActions(store: RoomStore) {
   const removePlayer = (playerId: string) =>
     act("Failed to remove player", "remove_player", { p_player_id: playerId }, { busy: false });
 
+  /** When the host leaves, the room closes for everybody, in every mode. */
   const leaveRoom = async () => {
-    // In Mafia the host role passes on instead of closing the room.
-    const leave = get().sessionSettings.gameMode === "mafia" ? "mafia_leave" : "leave_room";
+    const { sessionSettings, players, currentUserId } = get();
+    const isHost = players.some((player) => player.id === currentUserId && player.isHost);
+    const leave = sessionSettings.gameMode !== "mafia" ? "leave_room" : isHost ? "cancel_room" : "mafia_leave";
     if (await act("Failed to leave room", leave)) store.closeRoom();
   };
 

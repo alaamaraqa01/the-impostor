@@ -40,12 +40,28 @@ export function connectRoom(store: RoomStore, roomId: string) {
     }
   };
 
+  /** A change to a known seat is shown at once; the reload after it only confirms it. */
+  const onPlayer = (payload: { eventType: string; new: unknown }) => {
+    if (!active) return;
+    if (payload.eventType === "UPDATE") {
+      const row = payload.new as { id: string; display_name: string; is_ready: boolean; character_id: string | null };
+      store.set({
+        players: store.get().players.map((player) =>
+          player.rowId === row.id
+            ? { ...player, name: row.display_name, isReady: row.is_ready, characterId: row.character_id ?? "mask" }
+            : player
+        ),
+      });
+    }
+    reload();
+  };
+
   const players = supabase
     .channel(`room-players-${channelId}`)
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "players", filter: `room_id=eq.${roomId}` },
-      reload
+      onPlayer
     )
     // Deletes carry only the primary key, so a room_id filter never matches them.
     .on("postgres_changes", { event: "DELETE", schema: "public", table: "players" }, (payload) => {
@@ -73,7 +89,7 @@ export function connectRoom(store: RoomStore, roomId: string) {
       reload
     )
     .on("postgres_changes", { event: "DELETE", schema: "public", table: "rooms" }, (payload) => {
-      if ((payload.old as { id?: string }).id === roomId) reload();
+      if (active && (payload.old as { id?: string }).id === roomId) store.closeRoom("The host left, so the room is closed.");
     })
     .subscribe((_status, error) => {
       if (error) console.error("Room status channel error:", error);

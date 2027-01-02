@@ -5,7 +5,8 @@ import { en } from "./i18n/en.ts";
 export type Language = "en" | "ar";
 export type TranslationKey = keyof typeof en;
 
-const LANGUAGE_KEY = "impostor-language";
+// The older key held "en" for everybody who had never chosen, so it says nothing about a choice.
+const LANGUAGE_KEY = "game-language";
 const translations = { en, ar };
 
 export const MODE_LABELS: Record<GameMode, TranslationKey> = {
@@ -17,7 +18,7 @@ export const MODE_LABELS: Record<GameMode, TranslationKey> = {
 
 export function getStoredLanguage(): Language {
   const stored = localStorage.getItem(LANGUAGE_KEY);
-  return stored === "ar" ? "ar" : "en";
+  return stored === "en" ? "en" : "ar";
 }
 
 export function storeLanguage(language: Language) {

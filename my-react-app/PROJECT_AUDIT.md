@@ -5,7 +5,8 @@ Audited 2026-12-29, updated 2026-12-30. Status words: **fixed** = changed and te
 ## Stack
 
 React 19, TypeScript 6, Vite 8, Tailwind 4 with custom CSS. Supabase (anonymous auth, Postgres functions, Realtime). LiveKit voice.
-No router: `src/App.tsx` picks the screen from room state. `src/room/` holds the room state and all game communication; `src/hooks/use-room.ts` connects it to React. English and Arabic.
+No router: `src/App.tsx` picks the screen from room state. `src/room/` holds the room state and all game communication; `src/hooks/use-room.ts` connects it to React. Arabic (default) and English.
+The start page offers the two games; an invitation link (`?join=CODE`) shows only a name field and the join button.
 
 ## Game rules as implemented
 
@@ -47,11 +48,14 @@ A separate game on the same rooms, sign-in, voice and reactions. The database ru
 vote, and decides the winner. Devices only ask `mafia_get_state` what they may see, every 2.5 s and at every Realtime signal.
 
 - **Order:** roles -> night 1 (Mafia meets, Investigator) -> discussion -> vote -> night 2 (Mafia, Doctor, Investigator) -> result -> discussion ...
+- **Cards:** the host counts only the Mafia and the citizens; the Doctor and the Investigator are switched on or off, at most one of each (screen
+  rule since 2027-01-02). A switched-off role is replaced by a citizen and never called at night. The database still accepts up to 5 of each.
 - **Discussion:** each living player can add 30 seconds once per discussion. The vote starts early when every living, connected player has tapped
   "Skip to the vote"; a tap can be taken back. Nobody can skip alone, not even the host, who may be Mafia.
 - **Decisions the brief left open:** a missing vote is drawn at random, because voting is mandatory; if the Mafia does not agree in time nobody dies,
   and the town reads the same sentence as after a rescue; if hidden roles are chosen, a role whose player is out is still called, so the silence
-  reveals nothing; if the host disappears, any player can take over.
+  reveals nothing; if the host loses the connection, any player can take over. If the
+  host leaves on purpose, the room closes for everybody, as in the other modes (the app calls `cancel_room`; changed 2027-01-02).
 - **Code:** `src/mafia/`, `supabase/sql/09` to `14`. Characters: `src/mafia/art/` (drawn as SVG in code, no image files).
 
 ## B. Partial

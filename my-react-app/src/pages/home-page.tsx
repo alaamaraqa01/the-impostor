@@ -1,117 +1,108 @@
-import { lazy, Suspense, useState } from "react";
-import Input from "../components/shared/input";
+import { lazy, Suspense } from "react";
+import { ArrowLeft } from "lucide-react";
+import Button from "../components/shared/button";
+import NameField from "../components/home/name-field";
 import JoinRoomCard from "../components/home/join-room-card";
 import CreateRoomCard from "../components/home/create-room-card";
 import SettingsBar from "../components/shared/settings-bar";
 import ErrorBanner from "../components/shared/error-banner";
 import type { Language } from "../lib/i18n";
-import { t, translateMessage } from "../lib/i18n";
+import { t } from "../lib/i18n";
 import HelpPanel from "../components/game/help-panel";
-import { playerNameError } from "../lib/validation";
+import usePlayerName from "../hooks/use-player-name";
+import type { Game } from "./start-page";
 
-const MafiaHomeCard = lazy(() => import("../mafia/home-card"));
+const MafiaLanding = lazy(() => import("../mafia/screens/landing"));
 
 interface HomePageProps {
+  game: Game;
   language: Language;
   soundEnabled: boolean;
-  initialJoinCode?: string;
   loading?: boolean;
   error?: string | null;
   onToggleLanguage: () => void;
   onToggleSound: () => void;
   onStartSetup: (name: string) => void;
-  onPlayMafia: (name: string) => void;
+  onChangeGame: () => void;
   onJoinRoom: (code: string, name: string) => void;
 }
 
-const NAME_KEY = "impostor-player-name";
-
+/** The way into one game: a name, then a new room or a code. */
 export default function HomePage({
+  game,
   language,
   soundEnabled,
-  initialJoinCode = "",
   loading = false,
   error = null,
   onToggleLanguage,
   onToggleSound,
   onStartSetup,
-  onPlayMafia,
+  onChangeGame,
   onJoinRoom,
 }: HomePageProps) {
-  const [playerName, setPlayerName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
-  const [nameTouched, setNameTouched] = useState(false);
-  const nameError = playerNameError(playerName);
-  const isNameValid = !nameError;
+  const player = usePlayerName();
+  const isNameValid = player.isValid;
 
   return (
-    <main className="app-shell flex min-h-screen w-full flex-col justify-center">
-      <SettingsBar
-        language={language}
-        soundEnabled={soundEnabled}
-        onToggleLanguage={onToggleLanguage}
-        onToggleSound={onToggleSound}
-      />
-      <div className="mb-10 mt-6">
-        <h1 className="hero-title text-5xl font-black tracking-tight sm:text-6xl">
-          {t(language, "title")}
-        </h1>
-        <p className="mt-4 max-w-3xl text-lg text-[var(--muted)]">{t(language, "tagline")}</p>
-      </div>
+    <main className={game === "mafia" ? "mafia" : ""}>
+      <div className="app-shell flex min-h-screen w-full flex-col justify-center">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="outline" className="compact" onClick={onChangeGame}>
+            <ArrowLeft size={18} className="rtl:-scale-x-100" aria-hidden="true" />
+            {t(language, "changeGame")}
+          </Button>
+          <SettingsBar
+            language={language}
+            soundEnabled={soundEnabled}
+            onToggleLanguage={onToggleLanguage}
+            onToggleSound={onToggleSound}
+          />
+        </div>
+        {game === "mafia" ? (
+          <Suspense fallback={<div className="min-h-80" />}>
+            <MafiaLanding language={language} />
+          </Suspense>
+        ) : (
+          <div className="mb-10 mt-6">
+            <h1 className="hero-title text-5xl font-black tracking-tight sm:text-6xl">
+              {t(language, "title")}
+            </h1>
+            <p className="mt-4 max-w-3xl text-lg text-[var(--muted)]">{t(language, "tagline")}</p>
+          </div>
+        )}
 
-      <div className="mb-8 w-full">
-        <Input
-          label={t(language, "yourName")}
-          placeholder={t(language, "enterName")}
-          value={playerName}
-          onChange={(event) => {
-            setPlayerName(event.target.value);
-            localStorage.setItem(NAME_KEY, event.target.value);
-          }}
-          onBlur={() => setNameTouched(true)}
-          maxLength={20}
-          error={nameTouched && nameError ? translateMessage(language, nameError) : undefined}
-          autoComplete="nickname"
-        />
-      </div>
+        <div className="mb-8 w-full">
+          <NameField language={language} player={player} />
+        </div>
 
-      <div className="grid w-full gap-6 md:grid-cols-2">
-        <CreateRoomCard
-          language={language}
-          onCreateRoom={() => {
-            setNameTouched(true);
-            if (!isNameValid) return;
-            onStartSetup(playerName.trim());
-          }}
-          loading={!isNameValid || loading}
-        />
-        <JoinRoomCard
-          language={language}
-          initialCode={initialJoinCode}
-          disabled={!isNameValid || loading}
-          onNeedName={() => setNameTouched(true)}
-          onJoinRoom={(code) => onJoinRoom(code, playerName.trim())}
-        />
-      </div>
+        <div className="grid w-full gap-6 md:grid-cols-2">
+          <CreateRoomCard
+            language={language}
+            onCreateRoom={() => onStartSetup(player.name.trim())}
+            loading={!isNameValid || loading}
+          />
+          <JoinRoomCard
+            language={language}
+            disabled={!isNameValid || loading}
+            onNeedName={player.touch}
+            onJoinRoom={(code) => onJoinRoom(code, player.name.trim())}
+          />
+        </div>
 
-      <Suspense fallback={<div className="mt-6 min-h-52" />}>
-        <MafiaHomeCard
-          language={language}
-          disabled={!isNameValid || loading}
-          onPlay={() => onPlayMafia(playerName.trim())}
-        />
-      </Suspense>
-
-      {!isNameValid && (
-        <p className="mt-5 text-sm text-[var(--muted)]">{t(language, "nameHint")}</p>
-      )}
-      {loading && (
-        <p role="status" className="mt-4 text-center text-sm text-[var(--gold-soft)]">
-          {t(language, "joining")}
-        </p>
-      )}
-      <ErrorBanner message={error} language={language} />
-      <div className="mt-8">
-        <HelpPanel language={language} label="howToPlay" />
+        {!isNameValid && (
+          <p className="mt-5 text-sm text-[var(--muted)]">{t(language, "nameHint")}</p>
+        )}
+        {loading && (
+          <p role="status" className="mt-4 text-center text-sm text-[var(--gold-soft)]">
+            {t(language, "joining")}
+          </p>
+        )}
+        <ErrorBanner message={error} language={language} />
+        {game === "impostor" && (
+          <div className="mt-8">
+            <HelpPanel language={language} label="howToPlay" />
+          </div>
+        )}
       </div>
     </main>
   );

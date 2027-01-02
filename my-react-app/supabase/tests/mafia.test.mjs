@@ -87,6 +87,15 @@ test("roles: every table from 4 to 20 gets exactly what the host chose, at rando
   assert.ok(hosts.size >= 3, "the host is not always the same role");
 });
 
+test("a role the host left out is never called at night", async () => {
+  const g = await mafia({ mafia_count: 1, doctor_count: 0, investigator_count: 0, citizen_count: 5 });
+  for (const n of g.everyone) await rpc(n, "mafia_confirm_role", g.room);
+  const seen = [await g.phase()];
+  for (let k = 0; k < 25 && !(seen.includes("mafia-pick") && seen.at(-1) === "night-result") && seen.at(-1) !== "results"; k++) seen.push(await g.next());
+  assert.ok(seen.includes("mafia-pick") || seen.at(-1) === "results", seen.join(" > "));
+  assert.ok(!seen.some((phase) => /^(doctor|investigator)-/.test(phase)), seen.join(" > "));
+});
+
 test("the first night: nobody dies, the Mafia meets, only the Investigator acts", async () => {
   const g = await mafia();
   const [boss, partner] = await g.living("mafia"), [doctor] = await g.living("doctor"), [sheikh] = await g.living("investigator");

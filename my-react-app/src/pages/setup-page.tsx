@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import SetupReview from "../components/home/setup-review";
 import Button from "../components/shared/button";
 import ErrorBanner from "../components/shared/error-banner";
@@ -18,13 +18,12 @@ import {
 import type { CreateSessionPayload, GameMode } from "../types/session";
 
 interface SetupPageProps {
+  settingsBar: ReactNode;
   playerName: string;
   language: Language;
   loading: boolean;
   error: string | null;
   onBack: () => void;
-  /** Mafia has its own settings page. */
-  onChooseMafia: () => void;
   onCreate: (payload: CreateSessionPayload) => void;
 }
 
@@ -37,12 +36,12 @@ const MODES: [mode: GameMode, hint: TranslationKey][] = [
 ];
 
 export default function SetupPage({
+  settingsBar,
   playerName,
   language,
   loading,
   error,
   onBack,
-  onChooseMafia,
   onCreate,
 }: SetupPageProps) {
   const [stepIndex, setStepIndex] = useState(0);
@@ -83,6 +82,7 @@ export default function SetupPage({
 
   return (
     <main className="app-shell min-h-screen w-full">
+      {settingsBar}
       <p className="gold-label">{t(language, "setupTitle")}</p>
       <h1 className="mt-2 text-3xl font-black text-[var(--text)]">{t(language, "createRoom")}</h1>
       <p className="mt-2 text-[var(--muted)]">{playerName}</p>
@@ -105,7 +105,7 @@ export default function SetupPage({
       </div>
 
       {step === "stepMode" && (
-        <section className="phase-enter mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="phase-enter mt-8 grid gap-4 sm:grid-cols-3">
           {MODES.map(([mode, hint]) => (
             <button
               key={mode}
@@ -118,10 +118,6 @@ export default function SetupPage({
               <p className="mt-3 text-sm text-[#c9d0e4]">{t(language, hint)}</p>
             </button>
           ))}
-          <button type="button" onClick={onChooseMafia} className="choice-card panel p-5 text-start">
-            <p className="gold-label">{t(language, MODE_LABELS.mafia)}</p>
-            <p className="mt-3 text-sm text-[#c9d0e4]">{t(language, "mafiaHint")}</p>
-          </button>
         </section>
       )}
 

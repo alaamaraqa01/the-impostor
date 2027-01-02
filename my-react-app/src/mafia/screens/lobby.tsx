@@ -35,7 +35,12 @@ const COUNT_OF = { mafia: "mafia_count", doctor: "doctor_count", investigator: "
 export default function Lobby({
   say, language, roomCode, state, seats, myId, busy, speakingIds, actions, onToggleReady, onStart, onRemove, onSetCharacter,
 }: LobbyProps) {
-  const { players, settings, hostId } = state;
+  const { settings, hostId } = state;
+  // The room's own list hears about looks and readiness first.
+  const players = state.players.map((player) => {
+    const seat = seats.find((entry) => entry.id === player.id);
+    return seat ? { ...player, characterId: seat.characterId, ready: seat.isReady } : player;
+  });
   const isHost = hostId === myId;
   const me = players.find((player) => player.id === myId);
   const total = totalRoles(settings);
@@ -100,7 +105,7 @@ export default function Lobby({
       <div className="m-dock">
         {status && <p role="status">{status}</p>}
         {isHost && missing !== 0 && players.length >= MIN_MAFIA_PLAYERS && (
-          <button type="button" className="m-btn is-quiet" disabled={busy} onClick={() => void actions.saveSettings({ ...settings, ...balancedRoles(players.length) })}>
+          <button type="button" className="m-btn is-quiet" disabled={busy} onClick={() => void actions.saveSettings({ ...settings, ...balancedRoles(players.length, settings) })}>
             {say("fitCards", { count: players.length })}
           </button>
         )}
@@ -151,8 +156,10 @@ function CardsInPlay({ say, settings, seated, isHost, busy, onSave }: CardsProps
         <div><dt>{say("night")}</dt><dd>{say("seconds", { count: settings.night_seconds })}</dd></div>
         <div><dt>{say("revote")}</dt><dd>{say("seconds", { count: settings.revote_seconds })}</dd></div>
         <div><dt>{say("revealRole")}</dt><dd>{yesNo(settings.reveal_role)}</dd></div>
-        <div><dt>{say("doctorSelf")}</dt><dd>{yesNo(settings.doctor_self)}</dd></div>
-        <div><dt>{say("doctorRepeat")}</dt><dd>{yesNo(settings.doctor_repeat)}</dd></div>
+        {settings.doctor_count > 0 && <>
+          <div><dt>{say("doctorSelf")}</dt><dd>{yesNo(settings.doctor_self)}</dd></div>
+          <div><dt>{say("doctorRepeat")}</dt><dd>{yesNo(settings.doctor_repeat)}</dd></div>
+        </>}
         <div><dt>{say("tieRule")}</dt><dd>{say(settings.tie_rule === "random" ? "tieRandom" : "tieNobody")}</dd></div>
       </dl>
     </section>

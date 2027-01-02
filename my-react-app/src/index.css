@@ -204,6 +204,36 @@ button { cursor: pointer; }
 .is-long.game-table-stage { height: auto; min-height: 500px; aspect-ratio: 980 / 620; }
 .is-long .game-table-rim, .is-long .game-table-surface { top: 50%; width: 77%; height: 45%; border-radius: 90px; }
 
+/* The first page: two games, side by side or one above the other. */
+.start-page { display: flex; flex-direction: column; }
+.start-page > h1 { margin: 1rem 0; font-size: clamp(1.7rem, 5vw, 3rem); font-weight: 800; line-height: 1.3; text-align: center; text-wrap: balance; }
+.start-games { display: grid; gap: 1.25rem; flex: 1; width: min(100%, 76rem); margin-inline: auto; }
+.start-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.5rem;
+  padding: 1rem 1.25rem 1.1rem; overflow: hidden; border: 1px solid; border-radius: 1.75rem; text-align: center;
+  transition: transform 200ms, box-shadow 200ms, border-color 200ms;
+}
+.start-card:hover { transform: translateY(-4px); }
+.start-card:active { transform: scale(0.99); }
+.start-card strong { font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 800; line-height: 1.25; }
+.start-card > span:not(.start-art) { max-width: 26rem; font-size: 1.05rem; text-wrap: balance; }
+.start-card small { font-size: 0.9rem; opacity: 0.8; }
+.start-art { display: flex; align-items: flex-end; justify-content: center; flex: 1; width: min(100%, 30rem); min-height: 7.5rem; margin-bottom: 0.5rem; }
+.start-art .person { width: 30%; max-width: 5.5rem; }
+.start-art .m-lineup { width: 100%; }
+.start-card.is-mafia-game { border-color: rgba(217, 179, 106, 0.45); background: radial-gradient(ellipse at 50% 0%, rgba(140, 24, 48, 0.75), transparent 65%), #0f0a0e; }
+.start-card.is-mafia-game strong { color: #f0d9a6; font-family: "El Messiri", "Noto Sans Arabic", serif; }
+.start-card.is-mafia-game:hover { border-color: #f0d9a6; box-shadow: 0 20px 50px rgba(140, 24, 48, 0.4); }
+.start-card.is-impostor-game { border-color: rgba(255, 122, 89, 0.45); background: radial-gradient(ellipse at 50% 0%, rgba(45, 212, 191, 0.28), transparent 65%), linear-gradient(180deg, #1a2744, #0c1224); }
+.start-card.is-impostor-game strong { color: #ffb199; }
+.start-card.is-impostor-game:hover { border-color: #ffb199; box-shadow: 0 20px 50px rgba(255, 122, 89, 0.25); }
+@media (min-width: 768px) {
+  .start-games { grid-template-columns: 1fr 1fr; max-height: 40rem; }
+  .start-card { padding: 2.5rem; }
+  .start-page > h1 { margin: 1.5rem 0; }
+  .start-art .person { max-width: 8.5rem; }
+}
+
 .person { display: block; width: 100%; overflow: visible; }
 .person-chair rect { fill: #3a2c4f; stroke: #57457a; stroke-width: 2; }
 .person-chair path { stroke: #57457a; }

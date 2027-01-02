@@ -68,6 +68,7 @@ against the live project.
 | Scenario | Auto | Browser |
 |---|---|---|
 | Impossible role counts refused; total must equal the players | Pass | Pass (buttons) |
+| Doctor and Investigator switched off: a citizen takes the card, the night never calls them | Pass | Pass (first night) |
 | Player counts from 4 to 20, role distribution | Pass | 6, 7 and 20 players |
 | Each player gets only their own role | Pass | Pass |
 | First night: Mafia meets, Investigator checks, nobody dies | Pass | Pass |
@@ -80,7 +81,10 @@ against the live project.
 | Citizens win; Mafia wins; all roles shown | Pass | Pass |
 | Play again and back to the lobby | Pass | Pass |
 | Page reload during the night | Pass | Pass |
-| Host disappears, another player takes over | Pass | Pass |
+| Host loses the connection, another player takes over | Pass | Pass |
+| Host leaves: the others are back at the start page without a reload (Online lobby, running Mafia match) | - | Pass |
+| Invitation link: only name and join; start page with two games; three modes in the Impostor | - | Pass |
+| A chosen character shows at once on a slow network, and the last of several quick taps is saved | Pass (store) | Pass (17 ms with a 1.2 s network) |
 | Two separate browser sessions in one room, emoji reactions | - | Pass |
 | Direct database reads and writes, foreign rooms, signed-out visitors | Pass | - |
 | Phone (390 px) and computer, Arabic and English, no sideways scroll | - | Pass |

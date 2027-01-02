@@ -4,7 +4,7 @@ import { CHARACTERS } from "../types/session.ts";
 import { roleArt, TOWN } from "./art/cast.ts";
 import { mafiaText, type MafiaTextKey } from "./text.ts";
 import {
-  agreedTarget, balancedRoles, blockedReason, DEFAULT_SETTINGS, isAwake, nextPollMs, ROLES, settingsProblem, totalRoles, voiceRule,
+  agreedTarget, balancedRoles, blockedReason, DEFAULT_SETTINGS, isAwake, nextPollMs, ROLES, settingsProblem, toggleRole, totalRoles, voiceRule,
 } from "./rules.ts";
 import type { MafiaMatch, MafiaMe, MafiaPhase, MafiaPlayer } from "./types";
 
@@ -24,6 +24,18 @@ test("suggested roles are playable for every table size, and 7 players match the
     assert.equal(totalRoles(balancedRoles(n)), n);
     assert.equal(settingsProblem(balancedRoles(n), n), null, `${n} players`);
   }
+});
+
+test("the Doctor and the Investigator are in or out, and the table keeps its size", () => {
+  const without = toggleRole(balancedRoles(7), "doctor_count");
+  assert.deepEqual(without, { mafia_count: 2, doctor_count: 0, investigator_count: 1, citizen_count: 4 });
+  assert.deepEqual(toggleRole(without, "doctor_count"), balancedRoles(7));
+  assert.deepEqual(balancedRoles(20, without), { mafia_count: 5, doctor_count: 0, investigator_count: 1, citizen_count: 14 });
+  // A room made before this rule may hold two Doctors.
+  assert.deepEqual(toggleRole({ ...balancedRoles(7), doctor_count: 2 }, "doctor_count"), { ...without, citizen_count: 5 });
+  // Without a citizen to replace, the table grows by one.
+  assert.equal(totalRoles(toggleRole({ mafia_count: 1, doctor_count: 0, investigator_count: 1, citizen_count: 0 }, "doctor_count")), 3);
+  for (let n = 4; n <= 20; n++) assert.equal(settingsProblem(balancedRoles(n, { doctor_count: 0, investigator_count: 0 }), n), null, `${n} players`);
 });
 
 test("impossible settings are named", () => {

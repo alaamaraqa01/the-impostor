@@ -1,14 +1,15 @@
 import "./mafia.css";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import ErrorBanner from "../components/shared/error-banner";
 import type { Language } from "../lib/i18n";
 import { DEFAULT_SETTINGS, settingsProblem } from "./rules";
-import LineUp from "./screens/line-up";
+import { Heading } from "./screens/parts";
 import SettingsForm from "./screens/settings-form";
 import { speaker } from "./text";
 import type { MafiaSettings } from "./types";
 
 interface SetupProps {
+  settingsBar: ReactNode;
   language: Language;
   loading: boolean;
   error: string | null;
@@ -16,24 +17,16 @@ interface SetupProps {
   onCreate: (settings: MafiaSettings) => void;
 }
 
-/** What Mafia is, and the host's choices before the room opens. */
-export default function MafiaSetup({ language, loading, error, onBack, onCreate }: SetupProps) {
+/** The host's choices before the room opens. */
+export default function MafiaSetup({ settingsBar, language, loading, error, onBack, onCreate }: SetupProps) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const say = speaker(language);
   return (
     <main className="mafia">
-      <div className="m-landing">
-        <LineUp />
-        <div className="m-landing-text">
-          <h1>{say("name")}</h1>
-          <p className="m-tagline">{say("tagline")}</p>
-          <p>{say("intro")}</p>
-        </div>
-      </div>
-      <div className="m-page">
+      <div className="m-page m-setup">
+        {settingsBar}
+        <Heading kicker={say("name")} title={say("setupTitle")}>{say("setupHint")}</Heading>
         <section className="m-panel">
-          <h2>{say("setupTitle")}</h2>
-          <p className="m-dim">{say("setupHint")}</p>
           <SettingsForm say={say} value={settings} onChange={setSettings} />
         </section>
         <ErrorBanner message={error} language={language} />

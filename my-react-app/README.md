@@ -2,7 +2,8 @@
 
 A real-time party game. Everyone gets the same secret word except the impostor, who has to blend in. Three modes: Online
 (with voice), Local devices, and Pass & Play on one device. It also contains a second game, **Mafia**: 4 to 20 players, each on
-their own device, with no human moderator. English and Arabic.
+their own device, with no human moderator. Arabic (the default) and English. The first page asks
+which of the two games to play; in Arabic the Impostor is called "برا السالفة".
 
 ## Run it
 

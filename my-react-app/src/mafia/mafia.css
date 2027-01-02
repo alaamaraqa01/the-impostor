@@ -1,5 +1,5 @@
 /* Mafia: charcoal, burgundy and old gold. Every class here starts with "m-", so the other modes never change. */
-.mafia, .m-home {
+.mafia, .is-mafia-game {
   --m-ink: #0a080b;
   --m-coal: #141015;
   --m-coal-2: #1d171e;
@@ -15,7 +15,7 @@
   --m-display: "Cinzel", "El Messiri", Georgia, serif;
   color: var(--m-text);
 }
-[dir="rtl"] :is(.mafia, .m-home) { --m-display: "El Messiri", "Noto Sans Arabic", serif; }
+[dir="rtl"] :is(.mafia, .is-mafia-game) { --m-display: "El Messiri", "Noto Sans Arabic", serif; }
 
 .mafia {
   /* The shared pieces inside Mafia follow its colours. */
@@ -39,10 +39,13 @@
 .mafia.is-night { background: radial-gradient(ellipse 80% 60% at 50% 0%, #15182c, #07070d 70%); }
 .mafia :is(h1, h2, h3, p, dl, dd, ul) { margin: 0; padding: 0; }
 .mafia ul { list-style: none; }
-.mafia h1, .m-home h2 { font-family: var(--m-display); font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.mafia h1 { font-family: var(--m-display); font-weight: 800; line-height: 1.15; text-wrap: balance; }
 .mafia h2 { font-family: var(--m-display); font-size: 1.1rem; font-weight: 600; color: var(--m-gold-soft); }
 .mafia .panel { border-color: var(--m-line); background: linear-gradient(180deg, var(--m-coal-2), var(--m-coal)); }
 .mafia .panel button { border-color: var(--m-line); }
+.mafia .app-shell .m-landing { margin-bottom: 1.75rem; }
+.mafia .app-shell .panel > p { margin: 0.25rem 0 1.25rem; }
+.mafia .app-shell .panel button:not(:disabled) { background: linear-gradient(180deg, #f0d596, #bd8f40); color: #23160a; box-shadow: 0 10px 26px rgba(189, 143, 64, 0.26); }
 .mafia :focus-visible { outline-color: var(--m-gold-soft); }
 
 .is-mafia { --m-accent: #e0435e; }
@@ -182,14 +185,6 @@
 .m-lineup .mafia-portrait:is(:nth-child(2), :nth-child(4)) { z-index: 1; }
 .m-lineup .mafia-portrait:is(:nth-child(1), :nth-child(3), :nth-child(5)) { animation-name: m-fade; }
 
-.m-home {
-  display: grid; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.75rem 1.5rem; overflow: hidden;
-  border: 1px solid rgba(217, 179, 106, 0.34); border-radius: 1.35rem;
-  background: radial-gradient(ellipse at 20% 0%, rgba(140, 24, 48, 0.7), transparent 62%), linear-gradient(160deg, #1d1219, #0b080c);
-}
-.m-home h2 { margin: 0.2rem 0 0.4rem; font-size: 2.6rem; color: var(--m-gold-soft); }
-.m-home p:not(.m-kicker) { margin-bottom: 1.1rem; color: var(--m-dim); font-size: 1.1rem; }
-
 .m-landing { display: grid; gap: 1.5rem; align-items: center; width: min(100%, 66rem); margin-inline: auto; padding: 2.25rem 1.25rem 0.5rem; }
 .m-landing h1 { font-size: clamp(3rem, 11vw, 5.6rem); letter-spacing: 0.06em; background: linear-gradient(180deg, #fbeccb, #c6984b 60%, #7c1730); -webkit-background-clip: text; background-clip: text; color: transparent; }
 [dir="rtl"] .m-landing h1 { letter-spacing: 0; line-height: 1.4; }
@@ -212,6 +207,10 @@
 .m-role-count .mafia-portrait { aspect-ratio: 200 / 150; }
 .m-role-count > div { padding: 0.6rem 0.25rem 0.8rem; }
 .m-role-count h3 { margin-bottom: 0.4rem; color: var(--m-accent); }
+.m-role-count .mafia-portrait { transition: filter 200ms, opacity 200ms; }
+.m-role-count.is-out .mafia-portrait { filter: grayscale(1); opacity: 0.35; }
+.m-role-count.is-out h3 { color: var(--m-dim); }
+.m-role-count .m-switch { display: inline-grid; place-items: center; min-width: 4.5rem; height: 2.6rem; }
 .m-problem { margin-top: 0.9rem !important; color: #ff9aa9; font-weight: 600; }
 .m-switch i { position: relative; flex: none; width: 3.1rem; height: 1.75rem; border: 1px solid var(--m-line); border-radius: 99px; background: #2b242c; transition: background 200ms; }
 .m-switch i::after { content: ""; position: absolute; inset-block-start: 0.2rem; inset-inline-start: 0.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #a99da2; transition: inset-inline-start 200ms, background 200ms; }
@@ -373,7 +372,6 @@
 .mafia-amulet { animation: m-glow 2.8s ease-in-out infinite alternate; }
 
 @media (min-width: 720px) {
-  .m-home { grid-template-columns: 1.1fr 1fr; padding: 2.25rem; }
   .m-landing { grid-template-columns: 1.1fr 1fr; }
   .m-form-pairs { grid-template-columns: 1fr 1fr; }
   .m-role-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -422,7 +420,7 @@
 @keyframes m-glow { from { opacity: 0.72; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.mafia, .m-home), :is(.mafia, .m-home) *, :is(.mafia, .m-home) *::after { animation: none !important; transition: none !important; }
+  .mafia, .mafia *, .mafia *::after { animation: none !important; transition: none !important; }
   /* These only exist to move. */
   .m-lids.is-opening, .m-embers, .m-smoke, .m-farewell .is-before, .m-finding > i { display: none; }
 }

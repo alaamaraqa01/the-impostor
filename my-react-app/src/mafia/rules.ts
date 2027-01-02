@@ -11,17 +11,26 @@ type RoleCounts = Pick<MafiaSettings, "mafia_count" | "doctor_count" | "investig
 export const totalRoles = (counts: RoleCounts) =>
   counts.mafia_count + counts.doctor_count + counts.investigator_count + counts.citizen_count;
 
-/** A balanced table. Seven players: 2 Mafia, 1 Doctor, 1 Investigator, 3 Citizens. */
-export function balancedRoles(players: number): RoleCounts {
+/** In the game or not: a table has at most one of each. */
+type SpecialCounts = Pick<RoleCounts, "doctor_count" | "investigator_count">;
+
+/** A balanced table that keeps the host's special roles. Seven players: 2 Mafia, 1 Doctor, 1 Investigator, 3 Citizens. */
+export function balancedRoles(players: number, special: SpecialCounts = { doctor_count: 1, investigator_count: 1 }): RoleCounts {
   const mafia_count = Math.max(1, Math.round(players / 4 + 0.01));
-  const doctor_count = players >= 13 ? 2 : players >= 5 ? 1 : 0;
-  const investigator_count = players >= 15 ? 2 : 1;
+  const doctor_count = Math.min(1, special.doctor_count);
+  const investigator_count = Math.min(1, special.investigator_count);
   return {
     mafia_count,
     doctor_count,
     investigator_count,
     citizen_count: players - mafia_count - doctor_count - investigator_count,
   };
+}
+
+/** Puts a special role in the game or takes it out. A citizen makes room, so the table keeps its size. */
+export function toggleRole(counts: RoleCounts, key: keyof SpecialCounts): RoleCounts {
+  const next = counts[key] > 0 ? 0 : 1;
+  return { ...counts, [key]: next, citizen_count: Math.max(0, counts.citizen_count + counts[key] - next) };
 }
 
 export const DEFAULT_SETTINGS: MafiaSettings = {

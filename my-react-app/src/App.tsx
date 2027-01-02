@@ -4,8 +4,11 @@ import useRoom from "./hooks/use-room";
 import useVoice from "./hooks/use-voice";
 import useReactions from "./hooks/use-reactions";
 import HomePage from "./pages/home-page";
+import InvitePage from "./pages/invite-page";
+import StartPage, { type Game } from "./pages/start-page";
 import SetupPage from "./pages/setup-page";
 import LoadingSpinner from "./components/shared/loading-spinner";
+import SettingsBar from "./components/shared/settings-bar";
 import ErrorBanner from "./components/shared/error-banner";
 import LobbyPage from "./pages/lobby-page";
 import GamePage from "./pages/game-page";
@@ -23,7 +26,7 @@ import {
   unlockAudio,
 } from "./lib/sound";
 import { isSelectionPhase, isVotingPhase } from "./room/phases";
-import { readJoinCodeFromUrl } from "./lib/share";
+import { forgetJoinCode, readJoinCodeFromUrl } from "./lib/share";
 import { isValidPlayerName, normalizeName } from "./lib/validation";
 
 // Mafia is a game of its own, so its code and drawings load only when somebody plays it.
@@ -38,7 +41,6 @@ function App() {
   const [language, setLanguage] = useState<Language>(() => getStoredLanguage());
   const [soundEnabled, setSoundEnabled] = useState(() => isSoundEnabled());
   const [setupName, setSetupName] = useState<string | null>(null);
-  const [setupMafia, setSetupMafia] = useState(false);
   const [passPlayIndex, setPassPlayIndex] = useState(() => {
     try {
       const raw = sessionStorage.getItem(PASS_PLAY_KEY);
@@ -52,7 +54,9 @@ function App() {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   // True from "Hide and pass" until the action is saved and the next player is known.
   const [isPassing, setIsPassing] = useState(false);
-  const [joinCode] = useState(() => readJoinCodeFromUrl());
+  const [joinCode, setJoinCode] = useState(() => readJoinCodeFromUrl());
+  // null: the page that asks which game.
+  const [game, setGame] = useState<Game | null>(null);
 
   const voiceEnabled =
     room.players.length > 0 && ["online", "mafia"].includes(room.sessionSettings.gameMode);
@@ -64,6 +68,11 @@ function App() {
   }, [language]);
 
   useEffect(() => installAudioUnlock(), []);
+
+  // Each of these pages starts at its top.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [game, setupName]);
 
   const isPassPlay = room.sessionSettings.gameMode === "pass_play";
   const phase = room.liveState?.phase;
@@ -177,6 +186,15 @@ function App() {
     void playSound("click");
   };
 
+  const settingsBar = (
+    <SettingsBar
+      language={language}
+      soundEnabled={soundEnabled}
+      onToggleLanguage={toggleLanguage}
+      onToggleSound={toggleSound}
+    />
+  );
+
   const loadingScreen = (
     <main className="app-shell grid min-h-screen place-content-center justify-items-center">
       <LoadingSpinner />
@@ -281,25 +299,20 @@ function App() {
     );
   }
 
-  if (setupName && setupMafia) {
+  if (setupName && game === "mafia") {
     return (
       <Suspense fallback={loadingScreen}>
         <MafiaSetup
+          settingsBar={settingsBar}
           language={language}
           loading={room.loading}
           error={room.error}
-          onBack={() => {
-            setSetupMafia(false);
-            setSetupName(null);
-          }}
+          onBack={() => setSetupName(null)}
           onCreate={(settings) => {
             void unlockAudio();
             void playSound("click");
             void room.createMafiaRoom(setupName, settings).then((ok) => {
-              if (ok) {
-                setSetupMafia(false);
-                setSetupName(null);
-              }
+              if (ok) setSetupName(null);
             });
           }}
         />
@@ -310,12 +323,12 @@ function App() {
   if (setupName) {
     return (
       <SetupPage
+        settingsBar={settingsBar}
         playerName={setupName}
         language={language}
         loading={room.loading}
         error={room.error}
         onBack={() => setSetupName(null)}
-        onChooseMafia={() => setSetupMafia(true)}
         onCreate={(payload: CreateSessionPayload) => {
           void unlockAudio();
           void playSound("click");
@@ -327,11 +340,59 @@ function App() {
     );
   }
 
+  const closeInvitation = () => {
+    room.clearError();
+    setJoinCode("");
+    forgetJoinCode();
+  };
+
+  const joinRoom = async (code: string, name: string) => {
+    if (!isValidPlayerName(name)) return;
+    void unlockAudio();
+    void playSound("join");
+    if (await room.joinRoom(code, name)) closeInvitation();
+  };
+
+  if (joinCode) {
+    return (
+      <InvitePage
+        roomCode={joinCode}
+        language={language}
+        soundEnabled={soundEnabled}
+        loading={room.loading}
+        error={room.error}
+        onToggleLanguage={toggleLanguage}
+        onToggleSound={toggleSound}
+        onJoin={(name) => void joinRoom(joinCode, name)}
+        onChooseGame={closeInvitation}
+      />
+    );
+  }
+
+  if (!game) {
+    return (
+      <StartPage
+        language={language}
+        soundEnabled={soundEnabled}
+        error={room.error}
+        onToggleLanguage={toggleLanguage}
+        onToggleSound={toggleSound}
+        onChoose={(choice) => {
+          void unlockAudio();
+          void playSound("click");
+          room.clearError();
+          setGame(choice);
+        }}
+      />
+    );
+  }
+
   return (
     <HomePage
+      game={game}
+      onChangeGame={() => setGame(null)}
       language={language}
       soundEnabled={soundEnabled}
-      initialJoinCode={joinCode}
       onToggleLanguage={toggleLanguage}
       onToggleSound={toggleSound}
       loading={room.loading}
@@ -342,19 +403,7 @@ function App() {
         void playSound("click");
         setSetupName(normalizeName(name));
       }}
-      onPlayMafia={(name) => {
-        if (!isValidPlayerName(name)) return;
-        void unlockAudio();
-        void playSound("click");
-        setSetupMafia(true);
-        setSetupName(normalizeName(name));
-      }}
-      onJoinRoom={(code, name) => {
-        if (!isValidPlayerName(name)) return;
-        void unlockAudio();
-        void playSound("join");
-        void room.joinRoom(code, name);
-      }}
+      onJoinRoom={(code, name) => void joinRoom(code, name)}
     />
   );
 }

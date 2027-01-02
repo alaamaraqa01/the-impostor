@@ -1,7 +1,7 @@
 import { Minus, Plus } from "lucide-react";
 import { roleArt } from "../art/cast";
 import Portrait from "../art/portrait";
-import { balancedRoles, MAX_MAFIA_PLAYERS, MIN_MAFIA_PLAYERS, ROLES, settingsProblem, totalRoles } from "../rules";
+import { balancedRoles, MAX_MAFIA_PLAYERS, MIN_MAFIA_PLAYERS, ROLES, settingsProblem, toggleRole, totalRoles } from "../rules";
 import type { MafiaTextKey, Say } from "../text";
 import type { MafiaSettings, Role } from "../types";
 
@@ -13,12 +13,13 @@ interface FormProps {
   onChange: (next: MafiaSettings) => void;
 }
 
-const COUNTS: Record<Role, { key: "mafia_count" | "doctor_count" | "investigator_count" | "citizen_count"; min: number; max: number; face: string }> = {
-  mafia: { key: "mafia_count", min: 1, max: 9, face: "mask" },
-  doctor: { key: "doctor_count", min: 0, max: 5, face: "crown" },
-  investigator: { key: "investigator_count", min: 0, max: 5, face: "mask" },
-  citizen: { key: "citizen_count", min: 0, max: 19, face: "compass" },
-};
+const FACES: Record<Role, string> = { mafia: "mask", doctor: "crown", investigator: "mask", citizen: "compass" };
+/** Only the Mafia and the citizens are counted. The Doctor and the Investigator are in the game or not. */
+const COUNTED = {
+  mafia: { key: "mafia_count", min: 1, max: 9 },
+  citizen: { key: "citizen_count", min: 0, max: 19 },
+} as const;
+const SPECIAL = { doctor: "doctor_count", investigator: "investigator_count" } as const;
 
 const TIMERS = [
   ["discussion", "discussion_seconds", 30, 600, 30],
@@ -48,18 +49,29 @@ export default function SettingsForm({ say, value, seated = 0, onChange }: FormP
           </div>
           <Counter
             label={say("total")} text={String(total)} value={total} min={Math.max(MIN_MAFIA_PLAYERS, seated)} max={MAX_MAFIA_PLAYERS}
-            onChange={(players) => change(balancedRoles(players))}
+            onChange={(players) => change(balancedRoles(players, value))}
           />
         </div>
         <div className="m-role-counts">
           {ROLES.map((role) => {
-            const { key, min, max, face } = COUNTS[role];
+            const label = say(`roles_${role}`);
+            const isSpecial = role === "doctor" || role === "investigator";
+            const isOut = isSpecial && value[SPECIAL[role]] === 0;
             return (
-              <div key={role} className={`m-role-count is-${role}`}>
-                <Portrait art={roleArt(role, face)} />
+              <div key={role} className={`m-role-count is-${role} ${isOut ? "is-out" : ""}`}>
+                <Portrait art={roleArt(role, FACES[role])} />
                 <div>
-                  <h3>{say(`roles_${role}`)}</h3>
-                  <Counter label={say(`roles_${role}`)} text={String(value[key])} value={value[key]} min={min} max={max} onChange={(next) => change({ [key]: next })} />
+                  <h3>{label}</h3>
+                  {isSpecial ? (
+                    <button type="button" role="switch" aria-checked={!isOut} aria-label={label} className="m-switch" onClick={() => change(toggleRole(value, SPECIAL[role]))}>
+                      <i aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <Counter
+                      label={label} text={String(value[COUNTED[role].key])} value={value[COUNTED[role].key]} min={COUNTED[role].min} max={COUNTED[role].max}
+                      onChange={(next) => change({ [COUNTED[role].key]: next })}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -82,7 +94,7 @@ export default function SettingsForm({ say, value, seated = 0, onChange }: FormP
 
       <section>
         <h2>{say("rules")}</h2>
-        {SWITCHES.map(([label, key, hint]) => (
+        {SWITCHES.filter(([, key]) => key === "reveal_role" || value.doctor_count > 0).map(([label, key, hint]) => (
           <button key={key} type="button" role="switch" aria-checked={value[key]} className="m-form-row m-switch" onClick={() => change({ [key]: !value[key] })}>
             <span><strong>{say(label)}</strong>{hint && <small>{say(hint)}</small>}</span>
             <i aria-hidden="true" />

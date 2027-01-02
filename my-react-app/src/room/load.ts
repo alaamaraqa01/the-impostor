@@ -290,24 +290,24 @@ export async function loadRoom(store: RoomStore) {
   if (!roomId) return;
   const isCurrent = store.begin("room");
 
-  const { data: room, error: roomError } = await supabase
-    .from("rooms")
-    .select(
-      "host_id, status, game_mode, max_players, impostor_count, games_count, current_game_number, session_complete, discussion_seconds, voting_seconds"
-    )
-    .eq("id", roomId)
-    .maybeSingle();
+  const [{ data: room, error: roomError }, { data: rows, error: playersError }] = await Promise.all([
+    supabase
+      .from("rooms")
+      .select(
+        "host_id, status, game_mode, max_players, impostor_count, games_count, current_game_number, session_complete, discussion_seconds, voting_seconds"
+      )
+      .eq("id", roomId)
+      .maybeSingle(),
+    supabase
+      .from("players")
+      .select("id, user_id, display_name, is_ready, character_id")
+      .eq("room_id", roomId)
+      .order("joined_at", { ascending: true }),
+  ]);
   if (!isCurrent()) return;
   // Usually a network problem. Keep the seat, so the next resync can recover.
   if (roomError) return showError(store, roomError, "Could not load the room");
   if (!room) return store.closeRoom("This room is closed, or you are no longer at the table.");
-
-  const { data: rows, error: playersError } = await supabase
-    .from("players")
-    .select("id, user_id, display_name, is_ready, character_id")
-    .eq("room_id", roomId)
-    .order("joined_at", { ascending: true });
-  if (!isCurrent()) return;
   if (playersError) return showError(store, playersError, "Could not load players");
 
   if (room.host_id !== currentUserId && !rows.some((row) => row.user_id === currentUserId)) {

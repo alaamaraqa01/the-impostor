@@ -11,6 +11,13 @@ export function readJoinCodeFromUrl() {
   return code.length === 6 ? code : "";
 }
 
+/** After joining, so that a later reload does not lead back to an old invitation. */
+export function forgetJoinCode() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("join");
+  window.history.replaceState(null, "", url);
+}
+
 /** The Clipboard API is missing on plain-http addresses, such as a phone on the same Wi-Fi. */
 export async function copyText(value: string) {
   try {
