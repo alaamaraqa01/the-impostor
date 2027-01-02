@@ -13,7 +13,7 @@ ALTER TABLE public.rooms
 ALTER TABLE public.rooms DROP CONSTRAINT IF EXISTS rooms_game_mode_check;
 ALTER TABLE public.rooms
   ADD CONSTRAINT rooms_game_mode_check
-  CHECK (game_mode IN ('online', 'local', 'pass_play'));
+  CHECK (game_mode IN ('online', 'local', 'pass_play', 'mafia'));
 
 ALTER TABLE public.rooms DROP CONSTRAINT IF EXISTS rooms_max_players_check;
 -- Rooms made when 30 seats were allowed are lowered to the new limit. Nobody is removed from them.

@@ -56,6 +56,48 @@ Results from 2026-12-29. **Auto** = `npm test` (the real SQL in an in-process Po
 
 **Live project, 2026-12-29:** creating (all modes, 10 at once, 30 seats) and joining (same name at the same moment, lower-case code) passed. Starting a match failed before the setup (audit item 29) and works now.
 
+## Mafia, 2027-01-02
+
+**Auto** = `supabase/tests/mafia.test.mjs` and `src/mafia/rules.test.ts`. **Browser** = the real app against the local stand-in; the other
+seats were played through the same database functions.
+
+**Live project:** after `mafia-setup.sql` (both self-tests PASS), four scripted players played a match to a Citizens win: no foreign role visible,
+direct reads of the secret tables refused, four votes at the same moment accepted, Realtime signals received. The app's screens were not run
+against the live project.
+
+| Scenario | Auto | Browser |
+|---|---|---|
+| Impossible role counts refused; total must equal the players | Pass | Pass (buttons) |
+| Player counts from 4 to 20, role distribution | Pass | 6, 7 and 20 players |
+| Each player gets only their own role | Pass | Pass |
+| First night: Mafia meets, Investigator checks, nobody dies | Pass | Pass |
+| Mafia must agree on one target | Pass | Pass |
+| Doctor saves the target; self and repeated protection | Pass | Pass (save) |
+| Mandatory secret vote, no self-vote, no second vote, missing votes | Pass | Pass |
+| Tie, short talk, second vote, tie rule | Pass | Pass (second vote decided) |
+| Out of the game: no vote, no action, spectator view | Pass | Pass |
+| Citizens win; Mafia wins; all roles shown | Pass | Pass |
+| Play again and back to the lobby | Pass | Pass |
+| Page reload during the night | Pass | Pass |
+| Host disappears, another player takes over | Pass | Pass |
+| Two separate browser sessions in one room, emoji reactions | - | Pass |
+| Direct database reads and writes, foreign rooms, signed-out visitors | Pass | - |
+| Phone (390 px) and computer, Arabic and English, no sideways scroll | - | Pass |
+| Pause and remove scripts, then install again | Pass | - |
+| Real phones, voice at night, people out of the game not heard | Not run | Not run |
+
+To test with several devices, see [Mafia on several devices](#mafia-on-several-devices).
+
+### Mafia on several devices
+
+1. Run the two scripts of `supabase/MAFIA_SETUP_GUIDE.md`.
+2. On one computer: `pnpm dev`, then open the address in one normal window, one private window and two other browsers. Each needs its own
+   browser profile, because tabs of one profile are the same player.
+3. On phones: publish the frontend, because browsers allow the microphone only on `https`. Without voice, `pnpm dev --host` and the "Network"
+   address are enough on the same Wi-Fi.
+4. Create a Mafia room for 4 (1 Mafia, 1 Doctor, 1 Investigator, 1 Citizen) and join with the other three.
+5. Check: nobody sees another role; only the called role has an open screen at night; an eliminated player is not heard.
+
 ## Live checks after the setup (needs three devices or browser profiles)
 
 1. `supabase/checks/verify.sql` shows only PASS.

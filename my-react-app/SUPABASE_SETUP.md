@@ -1,8 +1,14 @@
 # Supabase setup
 
+**Mafia, 2027-01-02: done.** `supabase/mafia-setup.sql` ran on the live project with both self-tests PASS.
+[supabase/MAFIA_SETUP_GUIDE.md](supabase/MAFIA_SETUP_GUIDE.md) has the complete SQL, the checks and the undo. It adds 7 tables, the
+functions and access rules of Mafia, and two Realtime tables. No new secret, environment variable, bucket or Edge Function.
+
+The rest of this page is about the whole database.
+
 **Status on 2026-12-30: done.** `setup.sql` ran on the live project with a self-test PASS for each mode, and every row of `verify.sql` says PASS.
 It includes the 20-player limit, all 20 characters and the asking rules (Round 2: anyone but the player you asked in Round 1; Round 3: anyone).
-Nothing to run now. The steps below are for a new project or a later change. The voice function is deployed too; the published site needs the current frontend to use it.
+For these three modes there is nothing to run now. The steps below are for a new project or a later change. The voice function is deployed too; the published site needs the current frontend to use it.
 
 ## Run this
 
@@ -17,7 +23,7 @@ Get-Content -Raw -Encoding UTF8 supabase\setup.sql | Set-Clipboard
 
 2. Dashboard -> **SQL Editor** -> **New query** -> paste -> **Run**. Supabase may warn about a "destructive operation"; the
    table below lists what is replaced.
-3. Expect three lines that start with `Self-test PASS` (online, local, pass_play). It is one transaction: if anything
+3. Expect three lines that start with `Self-test PASS` (online, local, pass_play) and two with `Mafia self-test PASS`. It is one transaction: if anything
    fails, nothing changes. In that case copy the whole message.
 4. Check the result. This only reads, and every row must say `PASS`:
 
@@ -49,6 +55,7 @@ leftover rows block a corrected key, the latest stays and the older ones move to
 | `06-voting-and-results.sql` | Votes, points, guess, results | Older versions, including the original `get_impostor_word_options` | - |
 | `07-security.sql` | Member-only read policies, function permissions, Realtime tables | **All direct grants on the game tables** | One old "allow all" policy would defeat the new ones |
 | `08-self-test.sql` | Two full test games per mode, then rolled back | - | Proves that matches can start and finish |
+| `09` to `14-mafia-*.sql` | The Mafia mode: tables, rooms, match, actions, security, self-test | `can_join_voice` and the CHECK on `rooms.game_mode` | See the [Mafia guide](supabase/MAFIA_SETUP_GUIDE.md) |
 
 Removing the `auth.users` links has one side effect: deleting a user in the Dashboard no longer deletes their seat; the
 seat goes when the room does.
@@ -58,7 +65,7 @@ edit `LIMIT 5` in `ensure_word_options` in `04-match.sql`.
 
 ### Running the files one by one
 
-Not needed, but possible. Run all eight in this order without stopping: the database is only locked down after 07.
+Not needed, but possible. For the three Impostor modes, run these eight in this order without stopping: the database is only locked down after 07.
 Here "Success" on the last file means the self-test passed.
 
 ```powershell
@@ -96,7 +103,7 @@ Get-Content -Raw -Encoding UTF8 supabase\sql\08-self-test.sql | Set-Clipboard
 ## Dashboard settings
 
 - **Authentication -> Sign In / Providers -> Anonymous sign-ins**: must be on. It was on when checked.
-- **Realtime**: the setup publishes `rooms`, `players`, `game_live_state` and `game_reactions`. Nothing to click.
+- **Realtime**: the setup publishes `rooms`, `players`, `game_live_state`, `game_reactions`, `mafia_matches` and `mafia_settings`. Nothing to click.
 - **Storage**: not used. No buckets are needed.
 
 ## Optional: delete abandoned rooms

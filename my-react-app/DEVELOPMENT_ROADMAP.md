@@ -1,9 +1,12 @@
 # Development roadmap
 
-Updated 2026-12-30. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`.
+Updated 2027-01-02. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`.
 
 | Priority | Item | Status | Required change | Files | Depends on | Tests |
 |---|---|---|---|---|---|---|
+| P0 | Mafia: database on the live project | Completed | - | `supabase/MAFIA_SETUP_GUIDE.md` | - | Self-test and a scripted match, both live |
+| P0 | Mafia: rules, screens, characters, animations | Completed | - | `src/mafia/`, `supabase/sql/09` to `14` | - | `npm test`, browser run |
+| P1 | Mafia: play on real phones, with voice | Not started | Publish the frontend, then play with 4 or more people | - | Published frontend | `QA_TEST_PLAN.md` |
 | P0 | First five SQL scripts (1-11, 16) | Completed | - | Now part of `supabase/setup.sql` | - | Live check |
 | P0 | Match cannot start on the live project (29-32) | Completed | `setup.sql` ran on the live project | `supabase/setup.sql` | - | Built-in self-test passed live |
 | P0 | Play all three modes on the live project | Completed | - | - | Setup | `QA_TEST_PLAN.md` |
@@ -11,8 +14,8 @@ Updated 2026-12-30. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`
 | P0 | Production build (13) | Completed | - | - | - | `npm run build` |
 | P0 | Pass & Play dead ends (12) | Completed | - | `App.tsx`, `game-page.tsx` | Upgrade | Browser run |
 | P1 | Leaving, removal, closed rooms, resync (9, 14, 15) | Completed | - | `src/room/`, `manage-players.tsx` | Upgrade | `npm test`, browser run |
-| P1 | First commit (28) | Not started | Commit the project | - | - | - |
-| P1 | Voice in production (21) | In progress | Function and secrets are live. Publish the new frontend, then test with two devices | `functions/livekit-token` | LiveKit keys | Two devices talking |
+| P1 | First commit (28) | Completed | - | - | - | - |
+| P1 | Voice in production (21) | In progress | Function, secrets and frontend are live. Test with two devices | `functions/livekit-token` | LiveKit keys | Two devices talking |
 | P1 | Match survives an absent host | Completed in the scripts | Real host transfer is still open | `supabase/setup.sql`, `results-panel.tsx` | Setup | `npm test`, browser run |
 | P1 | Online/offline indicators | Not started | Supabase Realtime presence | `src/room/sync.ts`, `game-table.tsx` | - | Close one tab |
 | P2 | Seated characters, green/red turns, visible reactions, new lobby (45-47) | Completed | - | `person.tsx`, `game-table.tsx`, `turn.ts`, `lobby-page.tsx` | - | `npm test`, browser run |
@@ -30,4 +33,4 @@ Updated 2026-12-30. Numbers in brackets refer to section D of `PROJECT_AUDIT.md`
 | P3 | Edit settings in the lobby | Completed | - | `settings-editor.tsx` | - | Browser run |
 | P3 | UI tests in the repository | Not started | Add a browser test runner | new | - | CI |
 
-Nothing is in progress.
+Mafia waits for publishing the frontend; voice waits for a test with two devices.

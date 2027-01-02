@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import Input from "../components/shared/input";
 import JoinRoomCard from "../components/home/join-room-card";
 import CreateRoomCard from "../components/home/create-room-card";
@@ -9,6 +9,8 @@ import { t, translateMessage } from "../lib/i18n";
 import HelpPanel from "../components/game/help-panel";
 import { playerNameError } from "../lib/validation";
 
+const MafiaHomeCard = lazy(() => import("../mafia/home-card"));
+
 interface HomePageProps {
   language: Language;
   soundEnabled: boolean;
@@ -18,6 +20,7 @@ interface HomePageProps {
   onToggleLanguage: () => void;
   onToggleSound: () => void;
   onStartSetup: (name: string) => void;
+  onPlayMafia: (name: string) => void;
   onJoinRoom: (code: string, name: string) => void;
 }
 
@@ -32,6 +35,7 @@ export default function HomePage({
   onToggleLanguage,
   onToggleSound,
   onStartSetup,
+  onPlayMafia,
   onJoinRoom,
 }: HomePageProps) {
   const [playerName, setPlayerName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
@@ -88,6 +92,14 @@ export default function HomePage({
           onJoinRoom={(code) => onJoinRoom(code, playerName.trim())}
         />
       </div>
+
+      <Suspense fallback={<div className="mt-6 min-h-52" />}>
+        <MafiaHomeCard
+          language={language}
+          disabled={!isNameValid || loading}
+          onPlay={() => onPlayMafia(playerName.trim())}
+        />
+      </Suspense>
 
       {!isNameValid && (
         <p className="mt-5 text-sm text-[var(--muted)]">{t(language, "nameHint")}</p>

@@ -1,0 +1,428 @@
+/* Mafia: charcoal, burgundy and old gold. Every class here starts with "m-", so the other modes never change. */
+.mafia, .m-home {
+  --m-ink: #0a080b;
+  --m-coal: #141015;
+  --m-coal-2: #1d171e;
+  --m-gold: #d9b36a;
+  --m-gold-soft: #f0d9a6;
+  --m-blood: #8c1830;
+  --m-blood-bright: #c9304c;
+  --m-text: #f4ece0;
+  --m-dim: #b5a99d;
+  --m-line: rgba(217, 179, 106, 0.24);
+  --m-good: #86d6a4;
+  --m-accent: var(--m-gold);
+  --m-display: "Cinzel", "El Messiri", Georgia, serif;
+  color: var(--m-text);
+}
+[dir="rtl"] :is(.mafia, .m-home) { --m-display: "El Messiri", "Noto Sans Arabic", serif; }
+
+.mafia {
+  /* The shared pieces inside Mafia follow its colours. */
+  --text: var(--m-text);
+  --muted: var(--m-dim);
+  --gold: var(--m-gold);
+  --gold-soft: var(--m-gold-soft);
+  --line: var(--m-line);
+  --bg-elevated: var(--m-coal-2);
+  --teal: var(--m-gold);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% -8%, rgba(140, 24, 48, 0.5), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(217, 179, 106, 0.1), transparent 70%),
+    linear-gradient(180deg, #120c11, var(--m-ink) 60%);
+  transition: background-color 600ms;
+}
+.mafia.is-night { background: radial-gradient(ellipse 80% 60% at 50% 0%, #15182c, #07070d 70%); }
+.mafia :is(h1, h2, h3, p, dl, dd, ul) { margin: 0; padding: 0; }
+.mafia ul { list-style: none; }
+.mafia h1, .m-home h2 { font-family: var(--m-display); font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.mafia h2 { font-family: var(--m-display); font-size: 1.1rem; font-weight: 600; color: var(--m-gold-soft); }
+.mafia .panel { border-color: var(--m-line); background: linear-gradient(180deg, var(--m-coal-2), var(--m-coal)); }
+.mafia .panel button { border-color: var(--m-line); }
+.mafia :focus-visible { outline-color: var(--m-gold-soft); }
+
+.is-mafia { --m-accent: #e0435e; }
+.is-doctor { --m-accent: #7cc4f5; }
+.is-investigator { --m-accent: #c59af0; }
+.is-citizen { --m-accent: #d8c19a; }
+
+.mafia-portrait { display: block; width: 100%; height: auto; }
+
+/* --- Shared pieces --- */
+.m-page { width: min(100%, 60rem); margin-inline: auto; padding: 1rem; }
+.m-page.is-wide { width: min(100%, 82rem); }
+.m-dim { color: var(--m-dim); }
+.m-good { color: var(--m-good); }
+.m-kicker { color: var(--m-gold); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.m-lead { color: var(--m-dim); font-size: 1.05rem; text-wrap: balance; }
+.m-arabic { color: var(--m-gold-soft); font-family: "El Messiri", "Noto Sans Arabic", serif; font-size: 1.35rem; }
+[dir="rtl"] .m-kicker { letter-spacing: 0; }
+
+.m-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 3.1rem; padding: 0.7rem 1.6rem;
+  border: 1px solid #f6dfa9; border-radius: 0.7rem;
+  background: linear-gradient(180deg, #f0d596, #bd8f40);
+  color: #23160a; font-weight: 800;
+  box-shadow: 0 10px 26px rgba(189, 143, 64, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 160ms, filter 160ms, box-shadow 160ms;
+}
+.m-btn:hover { filter: brightness(1.08); transform: translateY(-2px); }
+.m-btn:active { transform: translateY(0) scale(0.98); }
+.m-btn.is-blood { border-color: #e2677c; background: linear-gradient(180deg, #c42e4b, #74132a); color: #fff3ee; box-shadow: 0 10px 28px rgba(156, 27, 54, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.m-btn.is-quiet { border-color: var(--m-line); background: rgba(255, 255, 255, 0.05); color: var(--m-text); box-shadow: none; }
+.m-btn:disabled { border-color: transparent; background: #2b252c; color: #9b9096; box-shadow: none; transform: none; filter: none; cursor: not-allowed; }
+.m-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; padding: 0 0.5rem; border: 0; background: none; color: var(--m-gold-soft); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.m-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem !important; }
+
+.m-panel {
+  margin-top: 1.25rem; padding: 1.25rem;
+  border: 1px solid var(--m-line); border-radius: 1.1rem;
+  background: linear-gradient(180deg, rgba(38, 29, 37, 0.9), rgba(17, 13, 18, 0.94));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 240, 210, 0.06);
+}
+.m-panel > h2 { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.m-panel > h2 small { color: var(--m-dim); font-family: inherit; font-size: 0.95rem; }
+
+.m-notice { margin: 0.5rem auto 0 !important; width: fit-content; max-width: calc(100% - 2rem); padding: 0.4rem 1rem !important; border: 1px solid rgba(201, 48, 76, 0.5); border-radius: 0.8rem; background: rgba(140, 24, 48, 0.28); text-align: center; }
+.m-notice.is-soft { border-color: var(--m-line); background: rgba(255, 255, 255, 0.04); color: var(--m-dim); font-size: 0.9rem; }
+
+.m-bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.5rem 1rem; border-bottom: 1px solid var(--m-line);
+  background: rgba(12, 9, 13, 0.82); backdrop-filter: blur(12px);
+}
+.m-code { color: var(--m-gold-soft); font-weight: 800; letter-spacing: 0.16em; }
+.m-counts { display: flex; gap: 0.9rem; color: var(--m-dim); font-size: 0.85rem; white-space: nowrap; }
+.m-counts b { color: var(--m-text); font-size: 1rem; }
+.m-tools { display: flex; gap: 0.15rem; }
+.m-tools button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 0.7rem; background: none; color: var(--m-gold-soft); transition: background 160ms; }
+.m-tools button:hover:not(:disabled) { background: rgba(217, 179, 106, 0.14); }
+.m-tools .is-live { color: var(--m-good); }
+.m-tools .is-muted { color: #e58a9a; }
+.m-tools button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* The main button always stays in reach of the thumb. */
+.m-dock {
+  position: sticky; bottom: 0; z-index: 15;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem;
+  width: 100vw; margin-top: auto; margin-inline: calc(50% - 50vw); padding: 1.1rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, rgba(8, 6, 9, 0.94) 32%);
+}
+.m-dock > p { width: 100%; color: var(--m-dim); text-align: center; }
+.m-dock > p.m-good { color: var(--m-good); font-weight: 700; }
+
+.m-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; width: min(100%, 72rem); min-height: calc(100dvh - 3.7rem); margin-inline: auto; padding: 1.5rem 1rem 0; text-align: center; }
+.m-heading { max-width: 44rem; animation: m-rise 600ms both; }
+.m-heading h1 { margin: 0.25rem 0 0.4rem; font-size: clamp(1.7rem, 5.5vw, 3rem); }
+.m-lobby .m-heading { margin-bottom: 1.25rem; }
+
+/* --- Players --- */
+.m-grid { display: grid; grid-template-columns: repeat(auto-fit, min(26vw, 8.4rem)); justify-content: center; gap: 0.8rem; width: 100%; }
+.m-grid.is-few { grid-template-columns: repeat(auto-fit, min(40vw, 11rem)); }
+.m-grid.is-crowd { grid-template-columns: repeat(auto-fit, min(20vw, 6.9rem)); gap: 0.55rem; }
+
+.m-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; padding: 0.3rem 0.3rem 0.45rem;
+  border: 1px solid rgba(217, 179, 106, 0.2); border-radius: 0.9rem;
+  background: linear-gradient(180deg, #2a2129, #130f14); color: var(--m-text); text-align: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  animation: m-rise 520ms calc(var(--i, 0) * 45ms) both;
+  transition: transform 200ms, border-color 200ms, box-shadow 200ms;
+}
+.m-card-art { position: relative; display: block; width: 100%; overflow: hidden; border-radius: 0.65rem; aspect-ratio: 200 / 225; }
+.m-card-art .mafia-portrait { height: 100%; transition: transform 500ms, filter 500ms; }
+.m-card-name { width: 100%; margin-top: 0.4rem; overflow: hidden; font-size: 0.95rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.m-card-note { min-height: 1.2em; color: var(--m-accent, var(--m-dim)); font-size: 0.76rem; line-height: 1.2; }
+.m-card:not(.is-mafia, .is-doctor, .is-investigator, .is-citizen) .m-card-note { color: var(--m-dim); }
+.m-card:is(.is-mafia, .is-doctor, .is-investigator, .is-citizen) { border-color: color-mix(in srgb, var(--m-accent) 55%, transparent); }
+.is-crowd .m-card-name { font-size: 0.8rem; }
+.m-card-marks { position: absolute; inset-block-start: 0.35rem; inset-inline-end: 0.35rem; display: grid; gap: 0.25rem; }
+.m-mark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: rgba(12, 9, 13, 0.82); color: var(--m-gold); }
+.m-mark.is-bad { color: #ff8d9f; }
+.m-card-badge { position: absolute; inset-block-end: 0.35rem; inset-inline: 0.35rem; width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 99px; background: rgba(12, 9, 13, 0.86); color: var(--m-gold-soft); font-size: 0.72rem; font-weight: 700; animation: m-pop 300ms both; }
+.m-card-check { position: absolute; inset-block-start: 0.35rem; inset-inline-start: 0.35rem; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--m-pick, var(--m-gold)); color: #14090c; animation: m-stamp 320ms both; }
+
+.m-card.is-choice { cursor: pointer; }
+.m-card.is-choice:hover:not(:disabled) { transform: translateY(-5px); border-color: var(--m-pick, var(--m-gold)); }
+.m-card.is-choice:hover:not(:disabled) .mafia-portrait { transform: scale(1.05); }
+.m-card.is-selected { border-color: var(--m-pick, var(--m-gold)); box-shadow: 0 0 0 2px var(--m-pick, var(--m-gold)), 0 12px 34px color-mix(in srgb, var(--m-pick, var(--m-gold)) 45%, transparent); }
+.m-card.is-blocked .mafia-portrait { filter: saturate(0.25) brightness(0.55); }
+.m-card.is-choice:disabled { cursor: not-allowed; }
+.m-card.is-out .mafia-portrait { filter: grayscale(1) contrast(1.05) brightness(0.62); }
+.m-card.is-out .m-card-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent 48.6%, rgba(201, 48, 76, 0.85) 49.2%, rgba(201, 48, 76, 0.85) 50.8%, transparent 51.4%); }
+.m-card.is-out .m-card-name { color: var(--m-dim); }
+.m-card.is-speaking { border-color: var(--m-good); box-shadow: 0 0 0 2px var(--m-good), 0 0 26px rgba(134, 214, 164, 0.4); }
+.m-card.is-empty { border-style: dashed; background: rgba(255, 255, 255, 0.02); box-shadow: none; }
+.m-card.is-empty .m-card-art { display: grid; place-items: center; background: rgba(0, 0, 0, 0.25); color: rgba(217, 179, 106, 0.34); font-family: var(--m-display); font-size: 2.6rem; }
+.m-card.is-empty .m-card-name { color: #8f8489; font-weight: 400; }
+.m-seat { position: relative; display: flex; }
+.m-remove { position: absolute; z-index: 2; inset-block-start: -0.5rem; inset-inline-start: -0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #e2677c; border-radius: 50%; background: #3a101c; color: #ffd9dd; }
+
+/* --- Clock --- */
+.m-clock { position: relative; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.m-clock.is-large { width: 6rem; height: 6rem; font-size: 1.6rem; }
+.m-clock svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.m-clock circle { fill: rgba(0, 0, 0, 0.35); stroke: rgba(217, 179, 106, 0.18); stroke-width: 4; }
+.m-clock .m-clock-hand { fill: none; stroke: var(--m-gold); stroke-linecap: round; transition: stroke-dashoffset 260ms linear; }
+.m-clock > span { position: relative; }
+.m-clock.is-urgent { color: #ff9aa9; animation: m-beat 1s infinite; }
+.m-clock.is-urgent .m-clock-hand { stroke: var(--m-blood-bright); }
+
+/* --- First page, and the host's settings --- */
+.m-lineup { display: flex; justify-content: center; align-items: flex-end; }
+.m-lineup .mafia-portrait { width: 24%; margin-inline: -2%; border: 1px solid rgba(217, 179, 106, 0.35); border-radius: 0.9rem; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55); animation: m-rise 700ms both; }
+.m-lineup .mafia-portrait:nth-child(odd) { transform: translateY(6%) scale(0.92); }
+.m-lineup .mafia-portrait:nth-child(3) { z-index: 2; transform: scale(1.12); }
+.m-lineup .mafia-portrait:is(:nth-child(2), :nth-child(4)) { z-index: 1; }
+.m-lineup .mafia-portrait:is(:nth-child(1), :nth-child(3), :nth-child(5)) { animation-name: m-fade; }
+
+.m-home {
+  display: grid; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.75rem 1.5rem; overflow: hidden;
+  border: 1px solid rgba(217, 179, 106, 0.34); border-radius: 1.35rem;
+  background: radial-gradient(ellipse at 20% 0%, rgba(140, 24, 48, 0.7), transparent 62%), linear-gradient(160deg, #1d1219, #0b080c);
+}
+.m-home h2 { margin: 0.2rem 0 0.4rem; font-size: 2.6rem; color: var(--m-gold-soft); }
+.m-home p:not(.m-kicker) { margin-bottom: 1.1rem; color: var(--m-dim); font-size: 1.1rem; }
+
+.m-landing { display: grid; gap: 1.5rem; align-items: center; width: min(100%, 66rem); margin-inline: auto; padding: 2.25rem 1.25rem 0.5rem; }
+.m-landing h1 { font-size: clamp(3rem, 11vw, 5.6rem); letter-spacing: 0.06em; background: linear-gradient(180deg, #fbeccb, #c6984b 60%, #7c1730); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[dir="rtl"] .m-landing h1 { letter-spacing: 0; line-height: 1.4; }
+.m-landing p { margin-top: 0.6rem; color: var(--m-dim); }
+.m-landing .m-tagline { color: var(--m-gold-soft); font-size: 1.3rem; }
+
+.m-form section + section { margin-top: 1.75rem; }
+.m-form h3 { font-size: 1rem; font-weight: 700; }
+.m-form-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.8rem 0; border: 0; border-bottom: 1px solid rgba(217, 179, 106, 0.12); background: none; color: inherit; text-align: start; }
+.m-form-row p, .m-form-row small { display: block; color: var(--m-dim); font-size: 0.85rem; font-weight: 400; }
+.m-form-row strong { font-weight: 600; }
+.m-form-pairs { display: grid; column-gap: 2rem; }
+.m-counter { display: inline-flex; align-items: center; gap: 0.25rem; }
+.m-counter button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--m-line); border-radius: 50%; background: rgba(255, 255, 255, 0.04); color: var(--m-gold-soft); transition: background 160ms; }
+.m-counter button:hover:not(:disabled) { background: rgba(217, 179, 106, 0.2); }
+.m-counter button:disabled { opacity: 0.35; cursor: not-allowed; }
+.m-counter output { min-width: 3rem; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; }
+.m-role-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.m-role-count { overflow: hidden; border: 1px solid color-mix(in srgb, var(--m-accent) 42%, transparent); border-radius: 0.9rem; background: #100c11; text-align: center; }
+.m-role-count .mafia-portrait { aspect-ratio: 200 / 150; }
+.m-role-count > div { padding: 0.6rem 0.25rem 0.8rem; }
+.m-role-count h3 { margin-bottom: 0.4rem; color: var(--m-accent); }
+.m-problem { margin-top: 0.9rem !important; color: #ff9aa9; font-weight: 600; }
+.m-switch i { position: relative; flex: none; width: 3.1rem; height: 1.75rem; border: 1px solid var(--m-line); border-radius: 99px; background: #2b242c; transition: background 200ms; }
+.m-switch i::after { content: ""; position: absolute; inset-block-start: 0.2rem; inset-inline-start: 0.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #a99da2; transition: inset-inline-start 200ms, background 200ms; }
+.m-switch[aria-checked="true"] i { background: #7a5c24; }
+.m-switch[aria-checked="true"] i::after { inset-inline-start: 1.55rem; background: #ffe9b8; }
+.m-segments { display: flex; flex: none; overflow: hidden; border: 1px solid var(--m-line); border-radius: 0.7rem; }
+.m-segments button { min-height: 2.6rem; padding: 0 0.8rem; border: 0; background: none; color: var(--m-dim); font-weight: 700; }
+.m-segments button[aria-pressed="true"] { background: #7a5c24; color: #fff1cf; }
+
+/* --- Lobby --- */
+.m-lobby { display: grid; gap: 1.5rem; padding-bottom: 2rem; }
+.m-lobby > * { min-width: 0; }
+.m-strip { display: flex; gap: 0.5rem; margin-top: 0.9rem; padding: 0.3rem 0.2rem 0.8rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-color: #6b5230 transparent; }
+.m-strip button { flex: none; width: 4.6rem; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 0.75rem; background: none; scroll-snap-align: center; transition: transform 160ms, border-color 160ms; }
+.m-strip button:hover:not(:disabled) { transform: translateY(-3px); }
+.m-strip button[aria-pressed="true"] { border-color: var(--m-gold); }
+.m-strip .is-taken { opacity: 0.3; cursor: not-allowed; }
+.m-deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.9rem !important; text-align: center; }
+.m-deck li { position: relative; overflow: hidden; padding-bottom: 0.4rem; border: 1px solid color-mix(in srgb, var(--m-accent) 42%, transparent); border-radius: 0.7rem; background: #100c11; }
+.m-deck strong { position: absolute; inset-block-start: 0.3rem; inset-inline-start: 0.3rem; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(12, 9, 13, 0.88); color: var(--m-accent); }
+.m-deck span { display: block; color: var(--m-dim); font-size: 0.68rem; }
+.m-facts { margin-top: 1rem !important; font-size: 0.88rem; }
+.m-facts div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(217, 179, 106, 0.1); }
+.m-facts dt { color: var(--m-dim); }
+.m-facts dd { font-weight: 700; white-space: nowrap; }
+
+/* --- Role reveal --- */
+.m-reveal { overflow: clip; }
+.m-reveal > :not(.m-rays) { position: relative; z-index: 1; }
+.m-reveal.is-open .m-heading h1 { color: var(--m-accent); animation: m-title 900ms 350ms both; }
+.m-flip { width: min(62vw, 17rem); padding: 0; border: 0; background: none; perspective: 1100px; }
+.m-flip-inner { position: relative; display: block; aspect-ratio: 200 / 250; transform-style: preserve-3d; transition: transform 1000ms cubic-bezier(0.2, 0.9, 0.25, 1.1); }
+.m-flip:not(:disabled) .m-flip-inner { animation: m-float 3.6s ease-in-out infinite; }
+.is-open .m-flip .m-flip-inner { animation: none; transform: rotateY(180deg); }
+.m-flip-back, .m-flip-front { position: absolute; inset: 0; overflow: hidden; border: 2px solid var(--m-gold); border-radius: 1.2rem; backface-visibility: hidden; box-shadow: 0 26px 60px rgba(0, 0, 0, 0.6); }
+.m-flip-back { display: grid; place-items: center; background: repeating-linear-gradient(45deg, rgba(217, 179, 106, 0.09) 0 2px, transparent 2px 14px), repeating-linear-gradient(-45deg, rgba(217, 179, 106, 0.09) 0 2px, transparent 2px 14px), radial-gradient(circle, #6d1329, #1c0910 78%); }
+.m-flip-back i { display: grid; place-items: center; width: 6rem; height: 6rem; border: 3px double #f3cf85; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d4455f, #7a1027); color: #ffe7b8; font: 800 2.8rem/1 "Cinzel", Georgia, serif; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); }
+.m-flip:disabled { opacity: 0.55; cursor: default; }
+.m-flip-front { border-color: var(--m-accent); background: #0c090d; transform: rotateY(180deg); }
+.m-flip-front .mafia-portrait { height: 100%; }
+.is-open .m-flip-front { box-shadow: 0 0 70px color-mix(in srgb, var(--m-accent) 50%, transparent); }
+.is-open .mafia-portrait-body { animation: m-portrait 1300ms 300ms both; transform-origin: 50% 100%; }
+.m-reveal-text { max-width: 34rem; animation: m-rise 700ms 800ms both; }
+.m-reveal-text .m-btn { margin-top: 1.1rem; }
+.m-reveal-foot { display: flex; align-items: center; gap: 0.9rem; margin-top: auto; padding-bottom: 1.25rem; color: var(--m-dim); }
+.m-role-details > p { font-size: 1.08rem; text-wrap: balance; }
+.m-role-details dl { display: grid; gap: 0.5rem; margin-top: 0.9rem; text-align: start; }
+.m-role-details dl div { padding: 0.65rem 0.9rem; border-inline-start: 3px solid var(--m-accent); border-radius: 0.3rem; background: rgba(255, 255, 255, 0.045); }
+.m-role-details dt { color: var(--m-accent); font-size: 0.8rem; font-weight: 700; }
+
+/* Each role arrives in its own light. */
+.m-rays { position: absolute; inset: -20% -30%; opacity: 0; pointer-events: none; transition: opacity 900ms; }
+.is-open .m-rays, .m-victory .m-rays { opacity: 1; }
+.is-open.is-mafia .m-rays { background: repeating-linear-gradient(172deg, rgba(192, 39, 61, 0.2) 0 16px, transparent 16px 46px); mask: radial-gradient(circle at 50% 42%, #000, transparent 62%); animation: m-blinds 1100ms both; }
+.is-open.is-doctor .m-rays { background: radial-gradient(circle at 50% 42%, transparent 16%, rgba(124, 196, 245, 0.34) 17%, transparent 22%, transparent 32%, rgba(124, 196, 245, 0.2) 33%, transparent 38%); animation: m-pulse 1.9s ease-out infinite; }
+.is-open.is-investigator .m-rays { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(226, 182, 79, 0.2) 0 7deg, transparent 7deg 20deg); mask: radial-gradient(circle closest-side, #000, transparent 96%); animation: m-spin 60s linear infinite; }
+.is-open.is-citizen .m-rays { background: radial-gradient(ellipse 50% 42% at 50% 46%, rgba(240, 190, 110, 0.4), transparent 70%); animation: m-dawn 1600ms both; }
+
+/* --- Night --- */
+.m-night { justify-content: center; }
+.m-sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.m-sky .m-moon { position: absolute; inset-block-start: 12%; inset-inline-end: 12%; color: #e9ddb9; filter: drop-shadow(0 0 30px rgba(233, 221, 185, 0.6)); }
+.m-moon svg { fill: #e9ddb9; }
+.m-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: m-twinkle 3.4s infinite; }
+.m-night-line { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-bottom: 12vh; animation: m-fade 900ms 250ms both; }
+.m-night-line h1 { font-size: clamp(2rem, 7.5vw, 4rem); text-shadow: 0 0 50px rgba(150, 170, 255, 0.5); }
+.m-awake { --m-pick: var(--m-accent); }
+.m-awake::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--m-accent) 30%, transparent), transparent 62%); pointer-events: none; }
+.m-awake > * { position: relative; }
+.m-awake-clock { align-self: center; }
+
+.m-lids { position: fixed !important; z-index: 5; inset: 0; pointer-events: none; }
+.m-lids i { position: absolute; inset-inline: -12%; height: 62%; background: #050409; }
+.m-lids i:first-child { top: 0; border-radius: 0 0 50% 50% / 0 0 32% 32%; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.8); }
+.m-lids i:last-child { bottom: 0; border-radius: 50% 50% 0 0 / 32% 32% 0 0; }
+.m-lids.is-closing i { opacity: 0.72; }
+.m-lids.is-closing i:first-child { animation: m-lid-top 1000ms cubic-bezier(0.6, 0, 0.3, 1) both; }
+.m-lids.is-closing i:last-child { animation: m-lid-bottom 1000ms cubic-bezier(0.6, 0, 0.3, 1) both; }
+.m-lids.is-opening i { z-index: 30; }
+.m-lids.is-opening i:first-child { animation: m-lid-top 1100ms 120ms cubic-bezier(0.6, 0, 0.3, 1) reverse both; }
+.m-lids.is-opening i:last-child { animation: m-lid-bottom 1100ms 120ms cubic-bezier(0.6, 0, 0.3, 1) reverse both; }
+
+.m-verdict { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.1rem !important; border: 1px solid color-mix(in srgb, var(--m-accent) 40%, transparent); border-radius: 99px; background: rgba(0, 0, 0, 0.35); color: var(--m-dim); }
+.m-verdict.is-set { border-color: var(--m-accent); background: color-mix(in srgb, var(--m-accent) 24%, transparent); color: var(--m-text); font-weight: 700; animation: m-pop 320ms both; }
+.m-partners { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.1rem; color: var(--m-dim); font-size: 0.95rem; }
+.m-awake.is-mafia .m-card.is-selected .m-card-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, transparent 32%, rgba(140, 16, 42, 0.72)); animation: m-fade 400ms both; }
+.m-awake.is-doctor .m-card.is-selected .m-card-art::after { content: ""; position: absolute; inset: 6%; border: 3px solid #9ed7ff; border-radius: 50% 50% 46% 46%; box-shadow: 0 0 24px #7cc4f5, inset 0 0 24px rgba(124, 196, 245, 0.6); animation: m-shield 650ms both; }
+
+.m-finding { position: relative; width: min(64vw, 15rem); animation: m-pop 500ms both; }
+.m-finding .m-card { border-width: 2px; }
+.m-finding > i { position: absolute; inset-inline: -6%; top: 0; height: 3px; border-radius: 3px; background: #ffe7a8; box-shadow: 0 0 24px 7px rgba(226, 182, 79, 0.75); animation: m-scan 1300ms ease-in-out 2 alternate both; }
+.m-finding.is-guilty .m-card { --m-accent: #ff7d92; border-color: var(--m-blood-bright); box-shadow: 0 0 60px rgba(201, 48, 76, 0.55); }
+.m-finding.is-clear .m-card { border-color: var(--m-good); box-shadow: 0 0 50px rgba(134, 214, 164, 0.35); }
+.m-finding .m-card .m-card-note { color: var(--m-text); font-size: 0.95rem; }
+.m-known { padding-bottom: 1.5rem; }
+.m-known li { color: var(--m-dim); }
+.m-known li.is-guilty { color: #ff9aa9; font-weight: 700; }
+
+/* --- Day --- */
+.is-voting { --m-pick: var(--m-blood-bright); }
+.m-spectator { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem !important; border: 1px solid var(--m-line); border-radius: 0.8rem; background: rgba(255, 255, 255, 0.05); color: var(--m-dim); }
+.m-graves { width: 100%; margin-top: 0.5rem; }
+.m-graves h2 { margin-bottom: 0.6rem; color: var(--m-dim); }
+.m-day:not(.is-voting) { min-height: auto; }
+.m-away { margin-top: 1rem !important; text-align: center; }
+
+/* --- After a night or a vote --- */
+.m-outcome { justify-content: center; padding-bottom: 2.5rem; }
+.m-outcome h1 { font-size: clamp(1.9rem, 6.5vw, 3.4rem); animation: m-title 900ms 1200ms both; }
+.m-outcome:not(.is-loss) h1 { animation-delay: 400ms; }
+.m-farewell { position: relative; width: min(54vw, 15rem); aspect-ratio: 200 / 250; }
+.m-farewell .mafia-portrait { position: absolute; inset: 0; height: 100%; border: 2px solid var(--m-line); border-radius: 1.1rem; }
+.m-farewell .is-before { animation: m-leave 1900ms 500ms both; }
+.m-farewell .is-after { filter: grayscale(0.85) brightness(0.68); animation: m-fade 1300ms 1500ms both; }
+.m-smoke { position: absolute; bottom: 4%; left: 30%; width: 42%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(190, 178, 190, 0.5), transparent 68%); animation: m-smoke 2600ms 700ms both; }
+.m-smoke:nth-of-type(2) { left: 6%; animation-delay: 950ms; }
+.m-smoke:nth-of-type(3) { left: 54%; animation-delay: 1150ms; }
+.m-was { color: var(--m-accent); font-size: 1.2rem; font-weight: 700; animation: m-rise 700ms 2000ms both; }
+.m-outcome:not([class*=" is-m"]) .m-was:not(.is-mafia, .is-doctor, .is-investigator, .is-citizen) { color: var(--m-dim); font-weight: 400; }
+.m-emblem { display: grid; place-items: center; width: 9rem; height: 9rem; border: 1px solid var(--m-gold); border-radius: 50%; background: radial-gradient(circle, rgba(217, 179, 106, 0.3), transparent 70%); color: var(--m-gold-soft); animation: m-shield 800ms both; }
+.is-saved .m-emblem { border-color: #7cc4f5; background: radial-gradient(circle, rgba(124, 196, 245, 0.36), transparent 70%); color: #cdeaff; box-shadow: 0 0 80px rgba(124, 196, 245, 0.35); }
+.m-tally { width: min(100%, 30rem); animation: m-rise 700ms 700ms both; }
+.m-tally li { display: grid; grid-template-columns: 7.5rem 1fr auto; align-items: center; gap: 0.7rem; padding: 0.25rem 0; text-align: start; }
+.m-tally li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-tally i { height: 0.6rem; border-radius: 99px; background: linear-gradient(90deg, #74132a, #d9425d); transform-origin: left; animation: m-grow 900ms 800ms both; }
+[dir="rtl"] .m-tally i { transform-origin: right; }
+
+/* --- Victory --- */
+.m-victory { width: 100%; max-width: none; overflow: clip; }
+.m-victory > :not(.m-rays, .m-embers) { position: relative; z-index: 1; }
+.m-victory h1 { font-size: clamp(2.3rem, 8.5vw, 5rem); animation: m-title 1100ms both; }
+.m-victory.is-mafia h1 { color: #ff8296; text-shadow: 0 0 70px rgba(201, 48, 76, 0.8); }
+.m-victory.is-town h1 { color: #ffe3a3; text-shadow: 0 0 70px rgba(226, 182, 79, 0.6); }
+.m-victory .m-rays { inset: -40vh -40vw auto; height: 150vh; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(226, 182, 79, 0.16) 0 8deg, transparent 8deg 22deg); mask: radial-gradient(circle closest-side, #000, transparent 96%); animation: m-spin 90s linear infinite; }
+.m-victory.is-mafia .m-rays { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(201, 48, 76, 0.24) 0 8deg, transparent 8deg 22deg); }
+.m-embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.m-embers i { position: absolute; top: 90vh; width: 5px; height: 5px; border-radius: 50%; background: #ffcf7c; box-shadow: 0 0 12px 3px rgba(255, 176, 80, 0.7); opacity: 0; animation: m-ember 5s infinite; }
+.m-winners { display: flex; justify-content: center; width: min(100%, 56rem); }
+.m-winners .mafia-portrait { width: min(34%, 11rem); margin-inline: -1.5%; border: 2px solid var(--m-gold); border-radius: 1rem; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6); animation: m-rise 800ms 400ms both; }
+.m-score { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem; color: var(--m-gold-soft); font-weight: 700; }
+.m-who { width: min(100%, 72rem); }
+.m-who h2 { margin: 1rem 0; font-size: 1.4rem; }
+.m-result { display: flex; flex-direction: column; font-size: 0.8rem; }
+.m-result > p { margin-top: 0.35rem; color: var(--m-dim); }
+.m-result dl div { display: flex; justify-content: space-between; gap: 0.4rem; }
+.m-result dt { color: var(--m-dim); text-align: start; }
+.m-result dd { font-weight: 700; }
+
+.m-dialog { width: min(92vw, 28rem); max-height: 92dvh; margin: auto; padding: 0; overflow: auto; border: 1px solid var(--m-gold); border-radius: 1.2rem; background: linear-gradient(180deg, #251b24, #0f0b10); color: var(--m-text); }
+.m-dialog::backdrop { background: rgba(4, 3, 5, 0.8); backdrop-filter: blur(4px); }
+.m-dialog > div { padding: 1.4rem; }
+.m-peek { text-align: center; }
+.m-peek .mafia-portrait { width: 10rem; margin-inline: auto; border: 2px solid var(--m-accent); border-radius: 1rem; }
+.m-peek h2 { margin: 0.8rem 0 0.4rem; color: var(--m-accent); font-size: 1.7rem; }
+.m-peek .m-btn { width: 100%; margin-top: 1.1rem; }
+.m-loading { display: grid; place-content: center; justify-items: center; gap: 1rem; color: var(--m-gold-soft); font-family: var(--m-display); font-size: 1.3rem; }
+
+.mafia-portrait-eyes { animation: m-blink 5.5s infinite; transform-origin: 100px 99px; }
+.mafia-amulet { animation: m-glow 2.8s ease-in-out infinite alternate; }
+
+@media (min-width: 720px) {
+  .m-home { grid-template-columns: 1.1fr 1fr; padding: 2.25rem; }
+  .m-landing { grid-template-columns: 1.1fr 1fr; }
+  .m-form-pairs { grid-template-columns: 1fr 1fr; }
+  .m-role-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .m-stage { padding-top: 2rem; }
+}
+@media (min-width: 1000px) {
+  .m-stage .m-grid:not(.is-crowd, .is-few) { grid-template-columns: repeat(auto-fit, 9.6rem); }
+  .m-lobby { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+  .m-lobby aside .m-role-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-lobby aside .m-form-pairs { grid-template-columns: 1fr; }
+  .m-lobby aside .m-form-row[role="group"]:last-child { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 560px) {
+  .m-bar { padding-inline: 0.6rem; gap: 0.35rem; }
+  .m-code { font-size: 0.8rem; letter-spacing: 0.05em; }
+  .m-counts { gap: 0.5rem; font-size: 0.74rem; }
+  .m-tools button { width: 2.25rem; }
+  .m-form-row[role="group"]:last-child { flex-direction: column; align-items: stretch; }
+  .m-segments button { flex: 1; }
+  .m-dock .m-btn { flex: 1 1 auto; padding-inline: 1rem; }
+  .m-tally li { grid-template-columns: 5.5rem 1fr auto; }
+}
+
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes m-pop { from { opacity: 0; transform: scale(0.8); } }
+@keyframes m-stamp { from { opacity: 0; transform: scale(2.4) rotate(-25deg); } }
+@keyframes m-title { from { opacity: 0; transform: scale(1.14); filter: blur(12px); } }
+@keyframes m-float { 50% { transform: translateY(-9px) rotateY(7deg); } }
+@keyframes m-beat { 50% { transform: scale(1.07); } }
+@keyframes m-portrait { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+@keyframes m-blinds { from { opacity: 0; background-position: 0 -90px; } }
+@keyframes m-pulse { from { transform: scale(0.55); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes m-spin { to { transform: rotate(1turn); } }
+@keyframes m-dawn { from { opacity: 0; transform: translateY(30%); } }
+@keyframes m-twinkle { 50% { opacity: 0.15; } }
+@keyframes m-lid-top { from { transform: translateY(-102%); } }
+@keyframes m-lid-bottom { from { transform: translateY(102%); } }
+@keyframes m-shield { 0% { opacity: 0; transform: scale(1.5); } 70% { transform: scale(0.95); } }
+@keyframes m-scan { from { top: 2%; } to { top: 76%; opacity: 0; } }
+@keyframes m-leave { 45% { filter: brightness(1.35) saturate(0.3); opacity: 1; } to { opacity: 0; transform: translateY(-14px) scale(1.03); filter: blur(14px) grayscale(1); } }
+@keyframes m-smoke { 0% { opacity: 0; transform: translateY(20%) scale(0.5); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(-150%) scale(1.9); } }
+@keyframes m-grow { from { transform: scaleX(0); } }
+@keyframes m-ember { 12% { opacity: 1; } 100% { opacity: 0; transform: translate(34px, -85vh); } }
+@keyframes m-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
+@keyframes m-glow { from { opacity: 0.72; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.mafia, .m-home), :is(.mafia, .m-home) *, :is(.mafia, .m-home) *::after { animation: none !important; transition: none !important; }
+  /* These only exist to move. */
+  .m-lids.is-opening, .m-embers, .m-smoke, .m-farewell .is-before, .m-finding > i { display: none; }
+}

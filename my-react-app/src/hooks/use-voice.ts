@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RemoteTrack, Room } from "livekit-client";
+import type { RemoteParticipant, RemoteTrack, RemoteTrackPublication, Room } from "livekit-client";
 import { supabase } from "../lib/supabase";
 import { unlockAudio } from "../lib/sound";
 
@@ -12,6 +12,12 @@ export type VoiceStatus =
   | "failed"
   | "permission-denied"
   | "no-device";
+
+/** Who may be heard. Without a rule everybody hears everybody. */
+export interface VoiceRule {
+  canSpeak: boolean;
+  audibleIds: string[];
+}
 
 interface UseVoiceOptions {
   enabled: boolean;
@@ -81,12 +87,56 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
   const audioElements = useRef<HTMLMediaElement[]>([]);
   // Raised by every connect and disconnect, so an attempt that was overtaken can tell.
   const attemptRef = useRef(0);
+  const ruleRef = useRef<VoiceRule | null>(null);
+  // The microphone was on when the rule switched it off, so it returns when talking is allowed again.
+  const resumeMicRef = useRef(false);
+  const micQueueRef = useRef(Promise.resolve());
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [muted, setMuted] = useState(true);
   const [speakingIds, setSpeakingIds] = useState<string[]>([]);
   const [connectedIds, setConnectedIds] = useState<string[]>([]);
   const [micEnabledIds, setMicEnabledIds] = useState<string[]>([]);
   const [needsAudioUnlock, setNeedsAudioUnlock] = useState(false);
+
+  const isAudible = (id: string) => ruleRef.current?.audibleIds.includes(id) ?? true;
+
+  const applyRule = useCallback(() => {
+    const room = roomRef.current;
+    if (!room) return;
+    for (const person of room.remoteParticipants.values()) {
+      for (const publication of person.audioTrackPublications.values()) {
+        publication.setSubscribed(isAudible(person.identity));
+      }
+    }
+    // One change at a time: a short night could otherwise end while the microphone is still closing.
+    micQueueRef.current = micQueueRef.current.then(async () => {
+      const own = room.localParticipant;
+      const canSpeak = ruleRef.current?.canSpeak ?? true;
+      if (roomRef.current !== room) return;
+      try {
+        if (!canSpeak && own.isMicrophoneEnabled) {
+          await own.setMicrophoneEnabled(false);
+          resumeMicRef.current = true;
+          setMuted(true);
+        } else if (canSpeak && resumeMicRef.current) {
+          resumeMicRef.current = false;
+          await own.setMicrophoneEnabled(true);
+          setMuted(false);
+        }
+      } catch (error) {
+        console.warn("Microphone:", error);
+      }
+    });
+  }, []);
+
+  /** Limits who talks and who is heard, for example at night. null lifts the limits. */
+  const restrict = useCallback(
+    (rule: VoiceRule | null) => {
+      ruleRef.current = rule;
+      applyRule();
+    },
+    [applyRule]
+  );
 
   const closeRoom = useCallback(async () => {
     const room = roomRef.current;
@@ -109,6 +159,7 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
     setConnectedIds([]);
     setMicEnabledIds([]);
     setNeedsAudioUnlock(false);
+    resumeMicRef.current = false;
     setMuted(true);
     setStatus("idle");
     await closeRoom();
@@ -165,8 +216,12 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
       };
 
       room
-        .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+        .on(RoomEvent.TrackSubscribed, (track: RemoteTrack, publication: RemoteTrackPublication, person: RemoteParticipant) => {
           if (track.kind !== Track.Kind.Audio) return;
+          if (!isAudible(person.identity)) {
+            publication.setSubscribed(false);
+            return;
+          }
           const element = track.attach();
           element.setAttribute("playsinline", "true");
           document.body.appendChild(element);
@@ -207,7 +262,9 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
       setNeedsAudioUnlock(!room.canPlaybackAudio);
 
       let result = microphone;
-      if (result === "granted") {
+      const canSpeak = ruleRef.current?.canSpeak ?? true;
+      if (result === "granted" && !canSpeak) resumeMicRef.current = true;
+      if (result === "granted" && canSpeak) {
         try {
           await room.localParticipant.setMicrophoneEnabled(true);
         } catch (error) {
@@ -217,15 +274,16 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
       }
       if (!isCurrent()) return;
 
-      setMuted(result !== "granted");
+      setMuted(result !== "granted" || !canSpeak);
       setStatus(result === "granted" ? "connected" : result);
       refresh();
+      applyRule();
     } catch (error) {
       if (!isCurrent()) return;
       console.warn("Voice chat:", error);
       setStatus("failed");
     }
-  }, [closeRoom, enabled, roomId]);
+  }, [applyRule, closeRoom, enabled, roomId]);
 
   const toggleMute = useCallback(async () => {
     const room = roomRef.current;
@@ -233,6 +291,7 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
       await connect();
       return;
     }
+    if (ruleRef.current && !ruleRef.current.canSpeak) return;
     try {
       await room.localParticipant.setMicrophoneEnabled(muted);
       setMuted(!muted);
@@ -281,5 +340,6 @@ export default function useVoice({ enabled, roomId }: UseVoiceOptions) {
     connect,
     toggleMute,
     unlockPlayback,
+    restrict,
   };
 }

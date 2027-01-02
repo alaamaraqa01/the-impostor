@@ -337,7 +337,8 @@ export async function loadRoom(store: RoomStore) {
     },
   });
 
-  if (!isPlaying) {
+  // Mafia has its own match, with its own rules about who may see what: src/mafia/store.ts.
+  if (!isPlaying || room.game_mode === "mafia") {
     store.cancel("live", "game");
     store.applyLiveState(null);
     store.set({ gameState: null, gameResults: null });

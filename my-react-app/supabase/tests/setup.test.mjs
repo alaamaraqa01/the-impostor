@@ -10,7 +10,8 @@ test("setup.sql is up to date with supabase/sql", () => {
 
 test("the leftover live trigger breaks Start; the setup switches it off and proves it", async () => {
   assert.deepEqual(report, ["Switched off old trigger game_sessions.legacy_player_states (legacy_create_player_states)",
-    ...["online", "local", "pass_play"].map((m) => `Self-test PASS: ${m}, two full games`)]);
+    ...["online", "local", "pass_play"].map((m) => `Self-test PASS: ${m}, two full games`),
+    ...["citizens", "mafia"].map((team) => `Mafia self-test PASS: a full match won by the ${team}`)]);
   assert.equal((await admin("select count(*)::int c from rooms"))[0].c, 0, "the self-test leaves nothing behind");
   assert.deepEqual(await admin("select tgname, tgenabled from pg_trigger where not tgisinternal and tgname in ('touch_votes', 'legacy_player_states') order by 1"),
     [{ tgname: "legacy_player_states", tgenabled: "D" }, { tgname: "touch_votes", tgenabled: "O" }], "harmless triggers stay on");

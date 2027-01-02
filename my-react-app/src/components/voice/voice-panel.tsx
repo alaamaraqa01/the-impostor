@@ -4,7 +4,8 @@ import Button from "../shared/button";
 import Avatar from "../shared/avatar";
 import type { Player } from "../../types/player";
 import type { VoiceStatus } from "../../hooks/use-voice";
-import { t, type Language, type TranslationKey } from "../../lib/i18n";
+import { t, type Language } from "../../lib/i18n";
+import { VOICE_HINTS, VOICE_STATUS } from "./voice-status";
 
 export interface VoiceControls {
   status: VoiceStatus;
@@ -26,28 +27,11 @@ interface VoicePanelProps {
   controls: VoiceControls;
 }
 
-const STATUS: Record<VoiceStatus, { label: TranslationKey; tone: string }> = {
-  idle: { label: "voiceIdle", tone: "is-wait" },
-  unavailable: { label: "voiceIdle", tone: "is-wait" },
-  connecting: { label: "voiceConnecting", tone: "is-wait" },
-  connected: { label: "voiceConnected", tone: "is-live" },
-  reconnecting: { label: "voiceReconnecting", tone: "is-wait" },
-  failed: { label: "voiceFailed", tone: "is-bad" },
-  "permission-denied": { label: "voiceListening", tone: "is-wait" },
-  "no-device": { label: "voiceListening", tone: "is-wait" },
-};
-
-const HINTS: Partial<Record<VoiceStatus, TranslationKey>> = {
-  unavailable: "voiceUnavailable",
-  "permission-denied": "voiceDeniedHint",
-  "no-device": "voiceNoDeviceHint",
-};
-
 export default function VoicePanel({ language, players, viewerId, controls }: VoicePanelProps) {
   const { status, muted, speakingIds, connectedIds, micEnabledIds } = controls;
   const listening = status === "permission-denied" || status === "no-device";
   const inCall = status === "connected" || status === "reconnecting" || listening;
-  const hint = HINTS[status];
+  const hint = VOICE_HINTS[status];
 
   return (
     <section className="panel p-5" aria-label={t(language, "groupVoice")}>
@@ -55,8 +39,8 @@ export default function VoicePanel({ language, players, viewerId, controls }: Vo
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold text-[var(--text)]">{t(language, "groupVoice")}</h2>
-            <span role="status" className={`voice-status ${STATUS[status].tone}`}>
-              {t(language, STATUS[status].label)}
+            <span role="status" className={`voice-status ${VOICE_STATUS[status].tone}`}>
+              {t(language, VOICE_STATUS[status].label)}
             </span>
           </div>
           {hint && <p className="mt-2 text-sm text-[var(--muted)]">{t(language, hint)}</p>}

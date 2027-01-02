@@ -2,10 +2,11 @@ import { authenticatePlayer, withPlayer } from "../lib/auth";
 import { friendlyError } from "../lib/errors";
 import { supabase } from "../lib/supabase";
 import { isValidPlayerName, isValidRoomCode, normalizeName } from "../lib/validation";
+import type { MafiaSettings } from "../mafia/types";
 import type { CreateSessionPayload, SessionSettings } from "../types/session";
 import { attempt, call } from "./api";
 import { loadLiveState, loadPhaseData } from "./load";
-import { clearStoredRoom, readSession, storeSession, storeSettings } from "./storage";
+import { clearStoredRoom, readSession, readSettings, storeSession, storeSettings } from "./storage";
 import type { RoomStore } from "./store";
 
 const NAME_RULE = "Enter a name with 2 to 20 characters.";
@@ -95,6 +96,22 @@ export function createLobbyActions(store: RoomStore) {
 
     return roomCode as string | null;
   };
+
+  const createMafiaRoom = (playerName: string, settings: MafiaSettings) =>
+    attempt(store, "loading", "Failed to create room", async () => {
+      if (!isValidPlayerName(playerName)) throw new Error(NAME_RULE);
+
+      const { user, data } = await withPlayer(() =>
+        supabase.rpc("mafia_create_room", { p_display_name: normalizeName(playerName), p_settings: settings })
+      );
+      const created = (data as { room_id: string; room_code: string }[] | null)?.[0];
+      if (!created) throw new Error("Could not create the room");
+
+      const sessionSettings: SessionSettings = { ...readSettings(), gameMode: "mafia" };
+      storeSession({ roomId: created.room_id, roomCode: created.room_code });
+      storeSettings(sessionSettings);
+      store.openRoom({ roomId: created.room_id, roomCode: created.room_code, currentUserId: user.id, sessionSettings });
+    });
 
   const joinRoom = (code: string, playerName: string) =>
     attempt(store, "loading", "Failed to join room", async () => {
@@ -193,7 +210,9 @@ export function createLobbyActions(store: RoomStore) {
     act("Failed to remove player", "remove_player", { p_player_id: playerId }, { busy: false });
 
   const leaveRoom = async () => {
-    if (await act("Failed to leave room", "leave_room")) store.closeRoom();
+    // In Mafia the host role passes on instead of closing the room.
+    const leave = get().sessionSettings.gameMode === "mafia" ? "mafia_leave" : "leave_room";
+    if (await act("Failed to leave room", leave)) store.closeRoom();
   };
 
   const cancelRoom = async () => {
@@ -202,6 +221,7 @@ export function createLobbyActions(store: RoomStore) {
 
   return {
     createRoom,
+    createMafiaRoom,
     joinRoom,
     restoreRoom,
     toggleReady,

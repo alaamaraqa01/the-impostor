@@ -41,11 +41,22 @@ Time limits added 2026-12-29 (Online and Local only): role reveal 90 s, host dec
 
 Room creation, joining, QR/link sharing, lobby, readiness, characters, role reveal, all three rounds, voting, scoring, guess, results, multi-game sessions, rematch, Pass & Play, reconnect after reload, Arabic/RTL.
 
+### Mafia (added 2027-01-02, database script live)
+
+A separate game on the same rooms, sign-in, voice and reactions. The database runs it: it deals the roles, keeps the clock, resolves each night and
+vote, and decides the winner. Devices only ask `mafia_get_state` what they may see, every 2.5 s and at every Realtime signal.
+
+- **Order:** roles -> night 1 (Mafia meets, Investigator) -> discussion -> vote -> night 2 (Mafia, Doctor, Investigator) -> result -> discussion ...
+- **Decisions the brief left open:** a missing vote is drawn at random, because voting is mandatory; if the Mafia does not agree in time nobody dies,
+  and the town reads the same sentence as after a rescue; if hidden roles are chosen, a role whose player is out is still called, so the silence
+  reveals nothing; if the host disappears, any player can take over.
+- **Code:** `src/mafia/`, `supabase/sql/09` to `14`. Characters: `src/mafia/art/` (drawn as SVG in code, no image files).
+
 ## B. Partial
 
 | Feature | What is missing |
 |---|---|
-| Voice chat | Not tested in this audit. Production needs the Edge Function deployed |
+| Voice chat | The function is live. Two people talking is not tested |
 | Arabic | All screens translated, but the text needs a read by a native speaker. Secret words are in whatever language `game_words` holds |
 
 ## C. Missing

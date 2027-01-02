@@ -1,4 +1,4 @@
-export type GameMode = "online" | "local" | "pass_play";
+export type GameMode = "online" | "local" | "pass_play" | "mafia";
 
 export interface SessionSettings {
   gameMode: GameMode;

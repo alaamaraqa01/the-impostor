@@ -12,6 +12,7 @@ export const MODE_LABELS: Record<GameMode, TranslationKey> = {
   online: "online",
   local: "local",
   pass_play: "passPlay",
+  mafia: "mafia",
 };
 
 export function getStoredLanguage(): Language {

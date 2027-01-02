@@ -23,6 +23,8 @@ export const en = {
   local: "Local Devices",
   localHint: "Each player uses their own phone. Join by QR or code, reveal roles privately, and talk face-to-face.",
   passPlay: "Pass & Play",
+  mafia: "Mafia",
+  mafiaHint: "A different game: secret roles, silent nights and a vote every day. 4 to 20 players, each on their own device.",
   passPlayHint: "One shared device. The host enters every name, then players pass it privately for roles and votes.",
   capacity: "Room capacity",
   capacityHint: "Choose how many seats this table can hold, from 3 to 20.",

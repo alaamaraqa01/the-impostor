@@ -23,6 +23,8 @@ interface SetupPageProps {
   loading: boolean;
   error: string | null;
   onBack: () => void;
+  /** Mafia has its own settings page. */
+  onChooseMafia: () => void;
   onCreate: (payload: CreateSessionPayload) => void;
 }
 
@@ -40,6 +42,7 @@ export default function SetupPage({
   loading,
   error,
   onBack,
+  onChooseMafia,
   onCreate,
 }: SetupPageProps) {
   const [stepIndex, setStepIndex] = useState(0);
@@ -102,7 +105,7 @@ export default function SetupPage({
       </div>
 
       {step === "stepMode" && (
-        <section className="phase-enter mt-8 grid gap-4 md:grid-cols-3">
+        <section className="phase-enter mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {MODES.map(([mode, hint]) => (
             <button
               key={mode}
@@ -115,6 +118,10 @@ export default function SetupPage({
               <p className="mt-3 text-sm text-[#c9d0e4]">{t(language, hint)}</p>
             </button>
           ))}
+          <button type="button" onClick={onChooseMafia} className="choice-card panel p-5 text-start">
+            <p className="gold-label">{t(language, MODE_LABELS.mafia)}</p>
+            <p className="mt-3 text-sm text-[#c9d0e4]">{t(language, "mafiaHint")}</p>
+          </button>
         </section>
       )}
 

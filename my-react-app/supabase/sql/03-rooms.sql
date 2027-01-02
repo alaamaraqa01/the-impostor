@@ -518,28 +518,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.can_join_voice(p_room_id uuid)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_uid uuid := auth.uid();
-  v_mode text;
-BEGIN
-  SELECT game_mode INTO v_mode FROM rooms WHERE id = p_room_id;
-  IF v_mode IS DISTINCT FROM 'online' THEN
-    RETURN false;
-  END IF;
-
-  RETURN EXISTS (
-    SELECT 1 FROM players WHERE room_id = p_room_id AND user_id = v_uid
-  ) OR EXISTS (
-    SELECT 1 FROM rooms WHERE id = p_room_id AND host_id = v_uid
-  );
-END;
-$$;
+-- can_join_voice is in 10-mafia-rooms.sql, because Mafia rooms have voice too.
 
 -- Cleanup (server only). SUPABASE_SETUP.md shows how to schedule it.
 

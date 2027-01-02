@@ -8,7 +8,10 @@ type SoundName =
   | "results"
   | "guess"
   | "click"
-  | "ready";
+  | "ready"
+  | "night"
+  | "dawn"
+  | "out";
 
 const SOUND_KEY = "impostor-sound-enabled";
 
@@ -98,6 +101,20 @@ export async function playSound(name: SoundName) {
     if (name === "guess") tone(300, 0.18, 0.05);
     if (name === "click") tone(480, 0.06, 0.03);
     if (name === "ready") tone(660, 0.1, 0.045);
+    if (name === "night") {
+      tone(146, 0.9, 0.07);
+      tone(220, 0.8, 0.035, 0.12);
+    }
+    if (name === "dawn") {
+      tone(392, 0.3, 0.045);
+      tone(494, 0.3, 0.045, 0.16);
+      tone(587, 0.5, 0.045, 0.32);
+    }
+    if (name === "out") {
+      tone(330, 0.35, 0.06);
+      tone(247, 0.4, 0.06, 0.28);
+      tone(165, 0.9, 0.07, 0.6);
+    }
   } catch {
     // Autoplay restrictions should never break gameplay.
   }

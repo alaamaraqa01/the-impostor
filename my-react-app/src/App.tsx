@@ -1,10 +1,12 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import useRoom from "./hooks/use-room";
 import useVoice from "./hooks/use-voice";
 import useReactions from "./hooks/use-reactions";
 import HomePage from "./pages/home-page";
 import SetupPage from "./pages/setup-page";
+import LoadingSpinner from "./components/shared/loading-spinner";
+import ErrorBanner from "./components/shared/error-banner";
 import LobbyPage from "./pages/lobby-page";
 import GamePage from "./pages/game-page";
 import type { CreateSessionPayload } from "./types/session";
@@ -24,6 +26,10 @@ import { isSelectionPhase, isVotingPhase } from "./room/phases";
 import { readJoinCodeFromUrl } from "./lib/share";
 import { isValidPlayerName, normalizeName } from "./lib/validation";
 
+// Mafia is a game of its own, so its code and drawings load only when somebody plays it.
+const MafiaGame = lazy(() => import("./mafia/mafia-game"));
+const MafiaSetup = lazy(() => import("./mafia/mafia-setup"));
+
 const PASS_PLAY_KEY = "impostor-pass-play-handoff";
 
 function App() {
@@ -32,6 +38,7 @@ function App() {
   const [language, setLanguage] = useState<Language>(() => getStoredLanguage());
   const [soundEnabled, setSoundEnabled] = useState(() => isSoundEnabled());
   const [setupName, setSetupName] = useState<string | null>(null);
+  const [setupMafia, setSetupMafia] = useState(false);
   const [passPlayIndex, setPassPlayIndex] = useState(() => {
     try {
       const raw = sessionStorage.getItem(PASS_PLAY_KEY);
@@ -48,7 +55,7 @@ function App() {
   const [joinCode] = useState(() => readJoinCodeFromUrl());
 
   const voiceEnabled =
-    Boolean(room.roomId) && room.sessionSettings.gameMode === "online";
+    room.players.length > 0 && ["online", "mafia"].includes(room.sessionSettings.gameMode);
   const voice = useVoice({ enabled: voiceEnabled, roomId: room.roomId });
   const reactions = useReactions(room.roomId, room.currentUserId);
 
@@ -170,6 +177,38 @@ function App() {
     void playSound("click");
   };
 
+  const loadingScreen = (
+    <main className="app-shell grid min-h-screen place-content-center justify-items-center">
+      <LoadingSpinner />
+      <ErrorBanner message={room.error} language={language} />
+    </main>
+  );
+
+  // Until the players have arrived it is not known which game this room plays.
+  if (room.roomCode && room.players.length === 0) return loadingScreen;
+
+  if (room.roomCode && room.roomId && room.currentUserId && room.sessionSettings.gameMode === "mafia") {
+    return (
+      <Suspense fallback={loadingScreen}>
+        <MafiaGame
+          key={room.roomId}
+          room={room}
+          roomId={room.roomId}
+          roomCode={room.roomCode}
+          userId={room.currentUserId}
+          language={language}
+          soundEnabled={soundEnabled}
+          reactions={reactions.reactions}
+          voice={voiceControls}
+          restrictVoice={voice.restrict}
+          onToggleLanguage={toggleLanguage}
+          onToggleSound={toggleSound}
+          onReact={(emoji) => void reactions.sendReaction(emoji)}
+        />
+      </Suspense>
+    );
+  }
+
   if (room.roomCode && room.roomStatus === "playing") {
     return (
       <GamePage
@@ -242,6 +281,32 @@ function App() {
     );
   }
 
+  if (setupName && setupMafia) {
+    return (
+      <Suspense fallback={loadingScreen}>
+        <MafiaSetup
+          language={language}
+          loading={room.loading}
+          error={room.error}
+          onBack={() => {
+            setSetupMafia(false);
+            setSetupName(null);
+          }}
+          onCreate={(settings) => {
+            void unlockAudio();
+            void playSound("click");
+            void room.createMafiaRoom(setupName, settings).then((ok) => {
+              if (ok) {
+                setSetupMafia(false);
+                setSetupName(null);
+              }
+            });
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (setupName) {
     return (
       <SetupPage
@@ -250,6 +315,7 @@ function App() {
         loading={room.loading}
         error={room.error}
         onBack={() => setSetupName(null)}
+        onChooseMafia={() => setSetupMafia(true)}
         onCreate={(payload: CreateSessionPayload) => {
           void unlockAudio();
           void playSound("click");
@@ -274,6 +340,13 @@ function App() {
         if (!isValidPlayerName(name)) return;
         void unlockAudio();
         void playSound("click");
+        setSetupName(normalizeName(name));
+      }}
+      onPlayMafia={(name) => {
+        if (!isValidPlayerName(name)) return;
+        void unlockAudio();
+        void playSound("click");
+        setSetupMafia(true);
         setSetupName(normalizeName(name));
       }}
       onJoinRoom={(code, name) => {
